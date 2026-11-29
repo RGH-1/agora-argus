@@ -185,18 +185,23 @@ public class HealthService(
 
 
     /// <summary>
-    /// A data name with no chart yet gets a default one, so whatever a client sends shows up on the dashboard (§4.3):
+    /// A data name seen for the first time gets a default chart, so whatever a client sends shows up on the dashboard (§4.3):
     /// an event is counted per day, a gauge shows its latest value. The metric builder changes them or adds more.
+    /// Only the first time: a chart an operator deleted in the metric builder stays deleted.
     /// Saved together with the data points, so a failed message leaves no chart behind.
     /// </summary>
     private async Task AddMissingChartsAsync(ClientApp client, IEnumerable<string> sources, bool isGauge, CancellationToken cancellationToken)
     {
-        // shortcut: reads the client's charts on every event (a handful of rows); cache them if traffic grows.
+        var names = sources.Where(source => !source.StartsWith("sys.")).Distinct().ToList();
+        if (names.Count == 0) return; // e.g. a heartbeat without gauges: no queries at all
+
+        // shortcut: two small queries on every event; cache the known names if traffic grows.
         // Two messages bringing the same new name at once both add it: the unique index rejects one, and its retry finds the chart.
+        var seen = await health.GetSeenDataNamesAsync(client.Id, names, cancellationToken);
         var charts = await health.GetMetricDefinitionsAsync(client.Id, cancellationToken);
-        health.AddMetricDefinitions(sources
-            // Skip names that already have a chart (a seeded default or an operator's), or whose name is taken.
-            .Where(source => !source.StartsWith("sys.") && !charts.Any(chart => chart.Source == source || chart.Name == source))
+        health.AddMetricDefinitions(names
+            // New names only, and none that already has a chart (a seeded default or an operator's) or whose name is taken.
+            .Where(source => !seen.Contains(source) && !charts.Any(chart => chart.Source == source || chart.Name == source))
             .Select(source => new MetricDefinition
             {
                 ClientAppId = client.Id,
