@@ -404,4 +404,45 @@ public class HealthServiceTests : IAsyncLifetime
             InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
             throw new DbUpdateException("Simulated database failure");
     }
+
+
+    public static TheoryData<ArgusMessage> InvalidMessages => new()
+    {
+        new Heartbeat { ClientId = "agora", MemoryMb = 1e300 },                                  // doesn't fit decimal(18,4)
+        new Heartbeat { ClientId = "agora", Requests = -5 },                                     // can't be negative
+        new Heartbeat { ClientId = "agora", Gauges = new() { ["reports.pending"] = 1e15m } },   // too large to store
+        new ActivityRecorded { ClientId = "agora", EventType = "post.liked", Value = 1e15m },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidMessages))]
+    public async Task A_value_that_can_never_be_stored_is_refused_once_instead_of_dead_lettered(ArgusMessage message)
+    {
+        await _service.ProcessAsync(message); // no exception: the consumer acks it instead of retrying 3 times
+
+        Assert.Empty(await _db.DataPoints.ToListAsync());
+        Assert.Equal(HealthStatus.Unknown, (await _db.ClientApps.SingleAsync(app => app.ClientId == "agora")).Health);
+        Assert.Single(await _db.ProcessedMessages.ToListAsync()); // a redelivery is skipped too
+    }
+
+    [Fact]
+    public async Task Null_text_in_a_message_is_stored_as_empty_instead_of_crashing()
+    {
+        await _service.ProcessAsync(new ClientStarted { ClientId = "agora", Version = null! });
+        await _service.ProcessAsync(new ErrorReported { ClientId = "agora", Message = null!, ExceptionType = null! });
+        await _service.ProcessAsync(new Heartbeat { ClientId = "agora", Gauges = null! });
+
+        var error = await _db.ErrorEvents.SingleAsync();
+        Assert.Equal((string.Empty, string.Empty), (error.Message, error.ExceptionType));
+        Assert.Equal(3, await _db.ProcessedMessages.CountAsync());
+    }
+
+    [Fact]
+    public async Task A_message_without_a_MessageId_is_ignored()
+    {
+        await _service.ProcessAsync(new ErrorReported { MessageId = Guid.Empty, ClientId = "agora", Message = "boom", ExceptionType = "X" });
+
+        Assert.Empty(await _db.ErrorEvents.ToListAsync());
+        Assert.Empty(await _db.ProcessedMessages.ToListAsync());
+    }
 }
