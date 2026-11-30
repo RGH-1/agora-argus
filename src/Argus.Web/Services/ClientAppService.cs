@@ -1,4 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using Argus.Web.Data;
 using Argus.Contracts;
 using Argus.Contracts.Outbound;
 using Argus.Web.Data.Entities;
@@ -13,6 +15,25 @@ public class ClientAppService(IClientAppRepository clientAppRepository, IClientN
 
     public Task<ClientApp?> GetByClientIdAsync(string clientId, CancellationToken cancellationToken = default) =>
         clientAppRepository.GetByClientIdAsync(clientId, cancellationToken);
+
+
+    public async Task<IReadOnlyList<ClientApp>> GetVisibleAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        if (user.IsInRole(ArgusRoles.Admin)) return await clientAppRepository.GetAllAsync(cancellationToken);
+
+        // Anyone else sees only what an Admin assigned; no user id (not logged in) sees nothing.
+        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        return userId is null ? [] : await clientAppRepository.GetAssignedAsync(userId, cancellationToken);
+    }
+
+    public async Task<ClientApp?> GetVisibleByClientIdAsync(ClaimsPrincipal user, string clientId, CancellationToken cancellationToken = default) =>
+        (await GetVisibleAsync(user, cancellationToken)).FirstOrDefault(app => app.ClientId == clientId);
+
+    public Task<IReadOnlyDictionary<string, IReadOnlyList<int>>> GetAssignmentsAsync(CancellationToken cancellationToken = default) =>
+        clientAppRepository.GetAssignmentsAsync(cancellationToken);
+
+    public Task SetAssignmentsAsync(string userId, IReadOnlyCollection<int> clientAppIds, CancellationToken cancellationToken = default) =>
+        clientAppRepository.SetAssignmentsAsync(userId, clientAppIds, cancellationToken);
 
     public async Task<ClientApp> CreateAsync(string clientId, string name, CancellationToken cancellationToken = default)
     {

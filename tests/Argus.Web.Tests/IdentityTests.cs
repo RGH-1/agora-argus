@@ -55,6 +55,12 @@ public class IdentityTests : IAsyncLifetime
         Assert.Equal([("argus.admin", ArgusRoles.Admin), ("argus.operator", ArgusRoles.Operator)],
             (await _operators.GetAllAsync()).Select(account => (account.UserName, account.Role)));
         Assert.True(await _users.CheckPasswordAsync((await _users.FindByNameAsync("argus.admin"))!, "Test-Admin-1"));
+
+
+        // AA-69: the seeded Operator may see both seeded clients (once, although the seeder ran twice).
+        var db = _scope.ServiceProvider.GetRequiredService<ArgusDbContext>();
+        var operatorId = (await _users.FindByNameAsync("argus.operator"))!.Id;
+        Assert.Equal([1, 2], await db.OperatorClientApps.Where(access => access.UserId == operatorId).Select(access => access.ClientAppId).OrderBy(id => id).ToListAsync());
     }
 
     [Fact]

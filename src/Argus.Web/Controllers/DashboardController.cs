@@ -19,9 +19,9 @@ public class DashboardController(IClientAppService clientAppService, IMetricServ
     {
         if (!Ranges.TryGetValue(range, out var length)) return BadRequest();
 
-        var clients = await clientAppService.GetAllAsync(cancellationToken);
+        var clients = await clientAppService.GetVisibleAsync(User, cancellationToken);
         var client = ClientSelection.Resolve(HttpContext, clients, clientId);
-        if (client is null) return NotFound();
+        if (client is null) return clientId is null ? RedirectToAction("Index", "Home") : NotFound(); // no client of their own yet: the board says why
 
         var toUtc = DateTime.UtcNow;
         return View(new DashboardViewModel

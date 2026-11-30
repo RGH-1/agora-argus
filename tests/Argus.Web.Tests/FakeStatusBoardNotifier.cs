@@ -11,7 +11,7 @@ public class FakeStatusBoardNotifier : IStatusBoardNotifier
     public int BoardChanges { get; private set; }
     public List<(string ClientId, HealthStatus Status, int? IncidentId, bool IncidentResolved)> StatusChanges { get; } = [];
 
-    public Task BoardChangedAsync(CancellationToken cancellationToken = default)
+    public Task BoardChangedAsync(string clientId, CancellationToken cancellationToken = default)
     {
         BoardChanges++;
         return Task.CompletedTask;

@@ -18,7 +18,7 @@ public class HomeController(IClientAppService clientAppService, IHealthService h
     private async Task<List<ClientStatusViewModel>> GetBoardAsync(CancellationToken cancellationToken)
     {
         var board = new List<ClientStatusViewModel>();
-        foreach (var client in await clientAppService.GetAllAsync(cancellationToken)) // only a handful of clients, so one small query each is fine
+        foreach (var client in await clientAppService.GetVisibleAsync(User, cancellationToken)) // only a handful of clients, so one small query each is fine
         {
             board.Add(new ClientStatusViewModel
             {

@@ -123,7 +123,7 @@ public class HealthService(
         await health.SaveAsync(cancellationToken);
         await NotifyChangesAsync(cancellationToken);
         // Only these change what the status board shows; analytics events and errors don't.
-        if (message is Heartbeat or ClientStarted or ClientStopping) await board.BoardChangedAsync(cancellationToken);
+        if (message is Heartbeat or ClientStarted or ClientStopping) await board.BoardChangedAsync(client.ClientId, cancellationToken);
     }
 
     public Task<IReadOnlyDictionary<string, decimal>> GetLatestHeartbeatAsync(int clientAppId, CancellationToken cancellationToken = default) =>

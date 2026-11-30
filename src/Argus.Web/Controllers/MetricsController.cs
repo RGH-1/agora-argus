@@ -12,15 +12,15 @@ public class MetricsController(IClientAppService clientAppService, IMetricServic
     /// <summary>The charts of the client chosen in the client switcher, or ?clientId=.</summary>
     public async Task<IActionResult> Index(string? clientId, CancellationToken cancellationToken)
     {
-        var client = ClientSelection.Resolve(HttpContext, await clientAppService.GetAllAsync(cancellationToken), clientId);
-        if (client is null) return NotFound();
+        var client = ClientSelection.Resolve(HttpContext, await clientAppService.GetVisibleAsync(User, cancellationToken), clientId);
+        if (client is null) return clientId is null ? RedirectToAction("Index", "Home") : NotFound(); // no client of their own yet: the board says why
 
         ViewData["Client"] = client;
         return View(await metricService.GetDefinitionsAsync(client.Id, cancellationToken));
     }
 
     public async Task<IActionResult> Create(string clientId, CancellationToken cancellationToken) =>
-        await clientAppService.GetByClientIdAsync(clientId, cancellationToken) is { } client
+        await clientAppService.GetVisibleByClientIdAsync(User, clientId, cancellationToken) is { } client
             ? View("Edit", await FormAsync(client, null, new MetricDefinitionForm(), cancellationToken))
             : NotFound();
 
@@ -28,7 +28,7 @@ public class MetricsController(IClientAppService clientAppService, IMetricServic
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(string clientId, [Bind(Prefix = nameof(MetricFormViewModel.Form))] MetricDefinitionForm form, CancellationToken cancellationToken)
     {
-        var client = await clientAppService.GetByClientIdAsync(clientId, cancellationToken);
+        var client = await clientAppService.GetVisibleByClientIdAsync(User, clientId, cancellationToken);
         if (client is null) return NotFound();
 
         if (ModelState.IsValid && await TrySaveAsync(() => metricService.CreateAsync(client.Id, form, cancellationToken)))
@@ -41,7 +41,7 @@ public class MetricsController(IClientAppService clientAppService, IMetricServic
 
     public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken)
     {
-        var metric = await metricService.GetDefinitionAsync(id, cancellationToken);
+        var metric = await VisibleMetricAsync(id, cancellationToken);
         if (metric is null) return NotFound();
 
         var form = new MetricDefinitionForm
@@ -61,7 +61,7 @@ public class MetricsController(IClientAppService clientAppService, IMetricServic
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, [Bind(Prefix = nameof(MetricFormViewModel.Form))] MetricDefinitionForm form, CancellationToken cancellationToken)
     {
-        var metric = await metricService.GetDefinitionAsync(id, cancellationToken);
+        var metric = await VisibleMetricAsync(id, cancellationToken);
         if (metric is null) return NotFound();
 
         if (ModelState.IsValid && await TrySaveAsync(() => metricService.UpdateAsync(id, form, cancellationToken)))
@@ -73,19 +73,27 @@ public class MetricsController(IClientAppService clientAppService, IMetricServic
     }
 
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken) =>
-        await metricService.GetDefinitionAsync(id, cancellationToken) is { } metric ? View(metric) : NotFound();
+        await VisibleMetricAsync(id, cancellationToken) is { } metric ? View(metric) : NotFound();
 
     [HttpPost, ActionName(nameof(Delete))]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id, CancellationToken cancellationToken)
     {
-        var metric = await metricService.GetDefinitionAsync(id, cancellationToken);
+        var metric = await VisibleMetricAsync(id, cancellationToken);
         if (metric is null) return NotFound();
 
         await metricService.DeleteAsync(id, cancellationToken);
         TempData["Message"] = $"Chart '{metric.Name}' deleted.";
         return RedirectToAction(nameof(Index), new { clientId = metric.ClientApp.ClientId });
     }
+
+
+    /// <summary>The chart, or null when it doesn't exist or belongs to a client this user may not see (AA-69).</summary>
+    private async Task<MetricDefinition?> VisibleMetricAsync(int id, CancellationToken cancellationToken) =>
+        await metricService.GetDefinitionAsync(id, cancellationToken) is { } metric
+        && await clientAppService.GetVisibleByClientIdAsync(User, metric.ClientApp.ClientId, cancellationToken) is not null
+            ? metric : null;
+
 
     /// <summary>Runs a save; the service's validation errors go next to the field they are about.</summary>
     private async Task<bool> TrySaveAsync(Func<Task> save)

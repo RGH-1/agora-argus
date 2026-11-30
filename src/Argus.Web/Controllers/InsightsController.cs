@@ -9,8 +9,8 @@ public class InsightsController(IClientAppService clientAppService, IInsightServ
     /// <summary>The insights of the client chosen in the client switcher, or ?clientId=.</summary>
     public async Task<IActionResult> Index(string? clientId, CancellationToken cancellationToken)
     {
-        var client = ClientSelection.Resolve(HttpContext, await clientAppService.GetAllAsync(cancellationToken), clientId);
-        if (client is null) return NotFound();
+        var client = ClientSelection.Resolve(HttpContext, await clientAppService.GetVisibleAsync(User, cancellationToken), clientId);
+        if (client is null) return clientId is null ? RedirectToAction("Index", "Home") : NotFound(); // no client of their own yet: the board says why
 
         ViewData["Client"] = client;
         return View(await insightService.GetAllAsync(client.Id, cancellationToken));
@@ -20,7 +20,7 @@ public class InsightsController(IClientAppService clientAppService, IInsightServ
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Generate(string clientId, CancellationToken cancellationToken)
     {
-        var client = await clientAppService.GetByClientIdAsync(clientId, cancellationToken);
+        var client = await clientAppService.GetVisibleByClientIdAsync(User, clientId, cancellationToken);
         if (client is null) return NotFound();
 
         try
