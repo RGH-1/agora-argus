@@ -28,6 +28,14 @@ public class HealthRepository(ArgusDbContext dbContext) : IHealthRepository
 
     public void AddMetricDefinitions(IEnumerable<MetricDefinition> metricDefinitions) => dbContext.MetricDefinitions.AddRange(metricDefinitions);
 
+
+    public async Task<IReadOnlyList<string>> GetSeenDataNamesAsync(int clientAppId, IReadOnlyCollection<string> names, CancellationToken cancellationToken = default) =>
+        await dbContext.DataPoints
+            .Where(point => point.ClientAppId == clientAppId && names.Contains(point.Name))
+            .Select(point => point.Name)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyDictionary<string, decimal>> GetLatestHeartbeatAsync(int clientAppId, CancellationToken cancellationToken = default)
     {
         // All numbers of one heartbeat share its timestamp, and sys.uptime_sec is in every heartbeat.

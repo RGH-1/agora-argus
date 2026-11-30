@@ -17,6 +17,7 @@
         <noscript><button class="btn btn-sm btn-primary">Show</button></noscript>
     </form>
     <span class="small text-muted">Times in UTC</span>
+    <a asp-controller="Metrics" asp-action="Index" class="btn btn-sm btn-outline-secondary ms-auto">Edit charts</a>
 </div>
 
 @if (Model.Charts.Count == 0)

@@ -18,4 +18,27 @@ public class MetricRepository(ArgusDbContext dbContext) : IMetricRepository
             .Where(point => point.ClientAppId == clientAppId && point.Name == name
                 && point.TimestampUtc >= fromUtc && point.TimestampUtc < toUtc)
             .ToListAsync(cancellationToken);
+
+
+
+    public Task<MetricDefinition?> GetDefinitionAsync(int id, CancellationToken cancellationToken = default) =>
+        dbContext.MetricDefinitions.Include(metric => metric.ClientApp).FirstOrDefaultAsync(metric => metric.Id == id, cancellationToken);
+
+    // Reads only the (ClientAppId, Name) part of the DataPoints index, not the rows themselves.
+    public async Task<IReadOnlyList<string>> GetSourcesAsync(int clientAppId, CancellationToken cancellationToken = default) =>
+        await dbContext.DataPoints
+            .Where(point => point.ClientAppId == clientAppId)
+            .Select(point => point.Name)
+            .Distinct()
+            .OrderBy(name => name)
+            .ToListAsync(cancellationToken);
+
+    public Task<bool> NameTakenAsync(int clientAppId, string name, int? exceptId, CancellationToken cancellationToken = default) =>
+        dbContext.MetricDefinitions.AnyAsync(metric => metric.ClientAppId == clientAppId && metric.Name == name && metric.Id != exceptId, cancellationToken);
+
+    public void Add(MetricDefinition metric) => dbContext.MetricDefinitions.Add(metric);
+
+    public void Remove(MetricDefinition metric) => dbContext.MetricDefinitions.Remove(metric);
+
+    public Task SaveAsync(CancellationToken cancellationToken = default) => dbContext.SaveChangesAsync(cancellationToken);
 }

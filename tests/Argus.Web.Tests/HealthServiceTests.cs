@@ -348,4 +348,18 @@ public class HealthServiceTests : IAsyncLifetime
         Assert.Equal(0, _board.BoardChanges);
         Assert.Empty(_board.StatusChanges);
     }
+
+
+    [Fact]
+    public async Task A_deleted_automatic_chart_stays_deleted()
+    {
+        await _service.ProcessAsync(new ActivityRecorded { ClientId = "demo", EventType = "order.placed" }); // first time: gets a chart
+        _db.MetricDefinitions.Remove(await _db.MetricDefinitions.SingleAsync()); // an operator deletes it in the metric builder
+        await _db.SaveChangesAsync();
+
+        await _service.ProcessAsync(new ActivityRecorded { ClientId = "demo", EventType = "order.placed" }); // not new any more
+
+        Assert.False(await _db.MetricDefinitions.AnyAsync());
+        Assert.Equal(2, await _db.DataPoints.CountAsync(point => point.Name == "order.placed")); // the data is still stored
+    }
 }

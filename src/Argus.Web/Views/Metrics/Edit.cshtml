@@ -1,0 +1,75 @@
+﻿@using Argus.Web.Data.Entities
+@model Argus.Web.Models.Metrics.MetricFormViewModel
+@{
+    var isNew = Model.Id is null;
+    ViewData["Title"] = isNew ? $"New chart - {Model.Client.Name}" : $"Edit {Model.Form.Name}";
+}
+
+<h1 class="h3 mb-3">@(isNew ? "New chart" : "Edit chart") <small class="text-muted">@Model.Client.Name</small></h1>
+
+@* One form for both: a new chart posts to Create with the client, an existing one to Edit with its id. *@
+<form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@Model.Id" asp-route-clientId="@(isNew ? Model.Client.ClientId : null)"
+      method="post" style="max-width: 40rem">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="Form.Name" class="form-label"></label>
+        <input asp-for="Form.Name" class="form-control" placeholder="e.g. Posts per day by forum" />
+        <span asp-validation-for="Form.Name" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Form.Source" class="form-label"></label>
+        <select asp-for="Form.Source" asp-items="new SelectList(Model.Sources)" class="form-select">
+            <option value="">Choose…</option>
+        </select>
+        @if (Model.Sources.Count == 0)
+        {
+            <div class="form-text text-warning">@Model.Client.Name hasn't sent any data yet.</div>
+        }
+        else
+        {
+            <div class="form-text">The names @Model.Client.Name has sent: events, gauges and the <code>sys.*</code> heartbeat numbers.</div>
+        }
+        <span asp-validation-for="Form.Source" class="text-danger small"></span>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-sm-6">
+            <label asp-for="Form.Aggregation" class="form-label"></label>
+            <select asp-for="Form.Aggregation" asp-items="Html.GetEnumSelectList<MetricAggregation>()" class="form-select"></select>
+            <span asp-validation-for="Form.Aggregation" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Form.Bucket" class="form-label"></label>
+            <select asp-for="Form.Bucket" asp-items="Html.GetEnumSelectList<TimeBucket>()" class="form-select"></select>
+            <span asp-validation-for="Form.Bucket" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Form.GroupBy" class="form-label"></label>
+            <select asp-for="Form.GroupBy" asp-items="Html.GetEnumSelectList<MetricGroupBy>()" class="form-select"></select>
+            <div class="form-text">Dimension: e.g. the forum. Target: e.g. the post. The 5 biggest are shown.</div>
+            <span asp-validation-for="Form.GroupBy" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Form.Chart" class="form-label"></label>
+            <select asp-for="Form.Chart" asp-items="Html.GetEnumSelectList<ChartType>()" class="form-select"></select>
+            <div class="form-text">A number tile shows one value for the whole time range.</div>
+            <span asp-validation-for="Form.Chart" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="mb-3" style="max-width: 16rem">
+        <label asp-for="Form.AlertAbove" class="form-label"></label>
+        <input asp-for="Form.AlertAbove" class="form-control" placeholder="Optional" />
+        <div class="form-text">Stored for metric alerts; nothing checks it yet.</div>
+        <span asp-validation-for="Form.AlertAbove" class="text-danger small"></span>
+    </div>
+
+    <button class="btn btn-primary">@(isNew ? "Create" : "Save")</button>
+    <a asp-action="Index" asp-route-clientId="@Model.Client.ClientId" class="btn btn-link">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

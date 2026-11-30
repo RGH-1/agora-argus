@@ -1,4 +1,5 @@
-﻿using Argus.Web.Data.Entities;
+﻿using System.ComponentModel.DataAnnotations;
+using Argus.Web.Data.Entities;
 using Argus.Web.Repositories;
 
 namespace Argus.Web.Services;
@@ -51,6 +52,77 @@ public class MetricService(IMetricRepository metrics) : IMetricService
         return new ChartData(metric, buckets.Select(bucket => bucket.ToString(format)).ToList(), series,
             Aggregate(metric.Aggregation, points.ToList()), points.Count > 0);
     }
+
+
+    public Task<IReadOnlyList<MetricDefinition>> GetDefinitionsAsync(int clientAppId, CancellationToken cancellationToken = default) =>
+    metrics.GetDefinitionsAsync(clientAppId, cancellationToken);
+
+    public Task<MetricDefinition?> GetDefinitionAsync(int id, CancellationToken cancellationToken = default) =>
+        metrics.GetDefinitionAsync(id, cancellationToken);
+
+    public Task<IReadOnlyList<string>> GetSourcesAsync(int clientAppId, CancellationToken cancellationToken = default) =>
+        metrics.GetSourcesAsync(clientAppId, cancellationToken);
+
+    public async Task<MetricDefinition> CreateAsync(int clientAppId, MetricDefinitionForm form, CancellationToken cancellationToken = default)
+    {
+        await ValidateAsync(clientAppId, form, existing: null, cancellationToken);
+        var metric = new MetricDefinition { ClientAppId = clientAppId };
+        Apply(form, metric);
+        metrics.Add(metric);
+        await metrics.SaveAsync(cancellationToken);
+        return metric;
+    }
+
+    public async Task<bool> UpdateAsync(int id, MetricDefinitionForm form, CancellationToken cancellationToken = default)
+    {
+        var metric = await metrics.GetDefinitionAsync(id, cancellationToken);
+        if (metric is null) return false;
+
+        await ValidateAsync(metric.ClientAppId, form, metric, cancellationToken);
+        Apply(form, metric);
+        await metrics.SaveAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var metric = await metrics.GetDefinitionAsync(id, cancellationToken);
+        if (metric is null) return false;
+
+        metrics.Remove(metric);
+        await metrics.SaveAsync(cancellationToken);
+        return true;
+    }
+
+    /// <summary>Every field is checked here too, not only in the browser: the form is the user's, this is the last line.</summary>
+    private async Task ValidateAsync(int clientAppId, MetricDefinitionForm form, MetricDefinition? existing, CancellationToken cancellationToken)
+    {
+        Validator.ValidateObject(form, new ValidationContext(form), validateAllProperties: true); // lengths, the fixed lists, the alert range
+
+        var name = form.Name.Trim();
+        if (name.Length == 0) throw Invalid(nameof(form.Name), "The Name field is required.");
+        if (await metrics.NameTakenAsync(clientAppId, name, existing?.Id, cancellationToken))
+            throw Invalid(nameof(form.Name), $"This client already has a chart named '{name}'.");
+
+        // Only names this client has sent. A chart may keep its current one, e.g. a default chart whose data hasn't arrived yet.
+        if (form.Source != existing?.Source && !(await metrics.GetSourcesAsync(clientAppId, cancellationToken)).Contains(form.Source))
+            throw Invalid(nameof(form.Source), "Choose data this client has sent.");
+    }
+
+    private static ValidationException Invalid(string field, string message) => new(new ValidationResult(message, [field]), null, null);
+
+    private static void Apply(MetricDefinitionForm form, MetricDefinition metric)
+    {
+        metric.Name = form.Name.Trim();
+        metric.Source = form.Source;
+        metric.Aggregation = form.Aggregation;
+        metric.Bucket = form.Bucket;
+        metric.GroupBy = form.GroupBy;
+        metric.Chart = form.Chart;
+        metric.AlertAbove = form.AlertAbove;
+    }
+
+
 
     /// <summary>Count and Sum of nothing are 0; the others have no value, so the chart shows a gap.</summary>
     private static decimal? Aggregate(MetricAggregation aggregation, List<DataPoint> points) => aggregation switch
