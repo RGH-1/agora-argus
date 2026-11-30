@@ -30,7 +30,7 @@ public class ClientNotifier(ArgusPublisher publisher, ILogger<ClientNotifier> lo
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             // shortcut: the change is already saved, so only this notification is lost; an outbox would resend it (stretch AA-67).
-            logger.LogWarning("{Type} for '{ClientId}' was not sent: {Error}", message.GetType().Name, clientId, ex.Message);
+            logger.LogWarning("{Type} {MessageId} for '{ClientId}' was not sent: {Error}", message.GetType().Name, message.MessageId, clientId, ex.Message);
         }
     }
 }
