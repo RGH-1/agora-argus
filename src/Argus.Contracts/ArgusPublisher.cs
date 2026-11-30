@@ -49,7 +49,7 @@ public sealed class ArgusPublisher(ArgusConnection connection, ILogger<ArgusPubl
             _lock.Release();
         }
 
-        logger.LogDebug("Published {Type} {MessageId} to {Exchange} with key {RoutingKey}",
+        logger.LogInformation("Published {Type} {MessageId} to {Exchange} with key {RoutingKey}",
             properties.Type, properties.MessageId, exchange, routingKey);
     }
 

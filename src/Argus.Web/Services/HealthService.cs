@@ -19,8 +19,18 @@ public class HealthService(
     // Status changes made in this unit of work; sent to the clients only after they are saved.
     private readonly List<(ClientApp Client, HealthStatusChanged Change, Incident? Incident)> _changes = [];
 
+    /// <summary>The largest number Argus stores; decimal(18,4) holds up to 10^14, so this leaves room for sums.</summary>
+    private const decimal MaxValue = 1_000_000_000_000m;
+
     public async Task ProcessAsync(ArgusMessage message, CancellationToken cancellationToken = default)
     {
+        // Without a MessageId, duplicates can't be told apart (every such message would look like the first one).
+        if (message.MessageId == Guid.Empty)
+        {
+            logger.LogWarning("Ignored {Type} without a MessageId from '{ClientId}'", message.GetType().Name, message.ClientId);
+            return;
+        }
+
         // RabbitMQ delivers at least once, so the same message can arrive twice: skip it the second time.
         if (await health.IsProcessedAsync(message.MessageId, cancellationToken))
         {
@@ -32,8 +42,18 @@ public class HealthService(
         var client = await clientApps.GetByClientIdAsync(message.ClientId, cancellationToken);
         if (client is null || client.IsSuspended)
         {
-            logger.LogWarning("Ignored {Type} from {Reason} client '{ClientId}'",
-                message.GetType().Name, client is null ? "unknown" : "suspended", message.ClientId);
+            logger.LogWarning("Ignored {Type} {MessageId} from {Reason} client '{ClientId}'",
+                message.GetType().Name, message.MessageId, client is null ? "unknown" : "suspended", message.ClientId);
+            return;
+        }
+
+        // A value that can never be stored is refused once, instead of failing 3 times and ending up in argus.dead.
+        if (FindInvalid(message) is { } invalid)
+        {
+            logger.LogWarning("Ignored invalid {Type} {MessageId} from '{ClientId}': {Reason}",
+                message.GetType().Name, message.MessageId, client.ClientId, invalid);
+            health.MarkProcessed(message.MessageId); // a redelivery is skipped too: retrying won't make it valid
+            await health.SaveAsync(cancellationToken);
             return;
         }
 
@@ -46,6 +66,7 @@ public class HealthService(
                 break;
 
             case Heartbeat heartbeat:
+                heartbeat.Gauges ??= []; // "gauges": null in the JSON means none
                 client.LastHeartbeatAtUtc = DateTime.UtcNow; // when Argus heard it, so a client's wrong clock can't fool the watchdog
                 health.AddDataPoints(ToDataPoints(client, heartbeat));
                 await AddMissingChartsAsync(client, heartbeat.Gauges.Keys.Select(name => Cut(name, 100)), isGauge: true, cancellationToken);
@@ -74,8 +95,8 @@ public class HealthService(
                 // sys.* is reserved for heartbeat numbers: an event must not mix into what the status board shows.
                 if (string.IsNullOrWhiteSpace(activity.EventType) || activity.EventType.StartsWith("sys."))
                 {
-                    logger.LogWarning("Ignored ActivityRecorded with invalid name '{EventType}' from '{ClientId}'",
-                        activity.EventType, client.ClientId);
+                    logger.LogWarning("Ignored ActivityRecorded {MessageId} with invalid name '{EventType}' from '{ClientId}'",
+                            activity.MessageId, activity.EventType, client.ClientId);
                     break; // still marked processed below: retrying won't make it valid
                 }
                 health.AddDataPoints([new DataPoint
@@ -93,7 +114,7 @@ public class HealthService(
                 break;
 
             default:
-                logger.LogWarning("Ignored unexpected {Type} from '{ClientId}'", message.GetType().Name, client.ClientId);
+                logger.LogWarning("Ignored unexpected {Type} {MessageId} from '{ClientId}'", message.GetType().Name, message.MessageId, client.ClientId);
                 return;
         }
 
@@ -214,6 +235,21 @@ public class HealthService(
     }
 
 
+    /// <summary>Why a message can't be stored, or null when it can: numbers must be finite and fit the database.</summary>
+    private static string? FindInvalid(ArgusMessage message) => message switch
+    {
+        Heartbeat heartbeat when !Fits(heartbeat.MemoryMb) || !Fits(heartbeat.AvgResponseMs) || heartbeat.DbResponseMs is { } db && !Fits(db)
+                                 || heartbeat.Requests < 0 || heartbeat.Errors < 0 || heartbeat.UptimeSec is < 0 or > (long)MaxValue
+            => "a heartbeat number is negative or too large",
+        Heartbeat heartbeat when heartbeat.Gauges?.Values.Any(value => Math.Abs(value) > MaxValue) == true
+            => "a gauge value is too large",
+        ActivityRecorded activity when Math.Abs(activity.Value) > MaxValue
+            => "the value is too large",
+        _ => null,
+    };
+
+    private static bool Fits(double value) => double.IsFinite(value) && value >= 0 && value <= (double)MaxValue;
+
 
     /// <summary>Why a live client is Degraded, or null when the heartbeat is within its thresholds (§4.1).</summary>
     private static string? FindProblem(ClientApp client, Heartbeat heartbeat)
@@ -256,7 +292,7 @@ public class HealthService(
         });
     }
 
-    // Columns have a max length; a client could send longer text.
-    private static string Cut(string text, int maxLength) => text.Length <= maxLength ? text : text[..maxLength];
+    // Columns have a max length; a client could send longer text, or null ("message": null in the JSON).
+    private static string Cut(string? text, int maxLength) => text is null ? string.Empty : text.Length <= maxLength ? text : text[..maxLength];
     private static string? CutOrNull(string? text, int maxLength) => text is null ? null : Cut(text, maxLength);
 }

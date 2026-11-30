@@ -37,8 +37,9 @@ public class HomeController(IClientAppService clientAppService, IHealthService h
 
     [AllowAnonymous] // the error page must work for someone who isn't logged in too
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
+    public IActionResult Error(int? statusCode)
     {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        if (statusCode is not null) Response.StatusCode = statusCode.Value; // keep 404 a 404, not a 200 page that says "not found"
+        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier, StatusCode = statusCode });
     }
 }

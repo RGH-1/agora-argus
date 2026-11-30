@@ -79,6 +79,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// "Not found", "bad request" and the like get the same friendly page as errors, instead of the browser's blank one.
+app.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
+
 app.UseHttpsRedirection();
 app.UseRouting();
 

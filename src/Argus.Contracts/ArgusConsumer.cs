@@ -89,7 +89,7 @@ public abstract class ArgusConsumer(ArgusConnection connection, ILogger logger) 
         if (message is null)
         {
             // Retrying can't fix a message we can't read, so it goes straight to the dead queue.
-            logger.LogError("Unreadable message of type {Type} on {Queue}, dead-lettering it", typeName, QueueName);
+            logger.LogError("Unreadable message {MessageId} of type {Type} on {Queue}, dead-lettering it", delivery.BasicProperties.MessageId, typeName, QueueName);
             await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: false);
             return;
         }
@@ -106,7 +106,7 @@ public abstract class ArgusConsumer(ArgusConnection connection, ILogger logger) 
 
         // Only now is the message removed from the queue.
         await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false);
-        logger.LogDebug("Consumed {Type} {MessageId} from {Queue}", typeName, message.MessageId, QueueName);
+        logger.LogInformation("Consumed {Type} {MessageId} from {Queue}", typeName, message.MessageId, QueueName);
     }
 
     private async Task RetryOrDeadLetterAsync(IChannel channel, BasicDeliverEventArgs delivery, ArgusMessage message, Exception ex)
