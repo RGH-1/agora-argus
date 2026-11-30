@@ -5,6 +5,8 @@ Two independent systems that talk only through RabbitMQ:
 - **Agora**: a community forum with its own moderation (AI-assisted report checks)
 - **Argus**: a health-monitoring and analytics platform that any app can plug into (Agora is its first client)
 
+Architecture and messaging: [docs/architecture.md](docs/architecture.md) · [docs/messages.md](docs/messages.md)
+
 Advanced Programming project, 2026–2027.
 
 ## Branches
