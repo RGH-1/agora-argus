@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Argus.Web.Services;
+using Argus.Web.Data.Entities;
 
 namespace Argus.Web.Models.Operators;
 
@@ -7,6 +8,12 @@ namespace Argus.Web.Models.Operators;
 public class OperatorsViewModel
 {
     public IReadOnlyList<StaffAccount> Accounts { get; set; } = [];
+
+    /// <summary>Every client app, for the checkboxes (AA-69).</summary>
+    public IReadOnlyList<ClientApp> Clients { get; set; } = [];
+
+    /// <summary>Each Operator's assigned client app ids, by user id.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<int>> Assignments { get; set; } = new Dictionary<string, IReadOnlyList<int>>();
     public NewOperatorViewModel NewOperator { get; set; } = new();
 }
 
