@@ -40,6 +40,11 @@ builder.Services.AddScoped<IIncidentService, IncidentService>();
 builder.Services.AddScoped<IMetricRepository, MetricRepository>();
 builder.Services.AddScoped<IMetricService, MetricService>();
 
+// AI insights (§4.4): the same Llm:ApiKey / Llm:Model settings as Agora; 30 s, then the page says the AI is unavailable.
+builder.Services.AddHttpClient<ILlmClient, GeminiClient>(client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddScoped<IInsightRepository, InsightRepository>();
+builder.Services.AddScoped<IInsightService, InsightService>();
+
 // RabbitMQ: the same shared connection the SDK uses. Argus declares only its own queues; each client declares its inbox.
 var rabbitMq = builder.Configuration.GetSection("RabbitMq").Get<RabbitMqOptions>() ?? new RabbitMqOptions();
 if (string.IsNullOrEmpty(rabbitMq.Password))
