@@ -40,7 +40,6 @@ public class StatusBoardNotifier(IHubContext<StatusHub> hub, ILogger<StatusBoard
         {
             // Only the people who may see this client (AA-69): its Operators and the Admins.
             await hub.Clients.Groups([StatusHub.GroupFor(clientId), StatusHub.AdminsGroup]).SendCoreAsync(method, args, cancellationToken);
-            await hub.Clients.All.SendCoreAsync(method, args, cancellationToken);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
