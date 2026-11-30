@@ -18,4 +18,18 @@ public interface IMetricService
 
     /// <summary>The one generic query (§4.3): a metric definition and a time range in, labels and values out.</summary>
     Task<ChartData> GetChartAsync(MetricDefinition metric, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
+
+
+
+    // The metric builder (AA-30). Create and Update throw ValidationException, naming the field that is wrong.
+    Task<IReadOnlyList<MetricDefinition>> GetDefinitionsAsync(int clientAppId, CancellationToken cancellationToken = default);
+    Task<MetricDefinition?> GetDefinitionAsync(int id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<string>> GetSourcesAsync(int clientAppId, CancellationToken cancellationToken = default);
+    Task<MetricDefinition> CreateAsync(int clientAppId, MetricDefinitionForm form, CancellationToken cancellationToken = default);
+
+    /// <summary>False when the chart doesn't exist.</summary>
+    Task<bool> UpdateAsync(int id, MetricDefinitionForm form, CancellationToken cancellationToken = default);
+
+    /// <summary>False when the chart doesn't exist.</summary>
+    Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
 }
