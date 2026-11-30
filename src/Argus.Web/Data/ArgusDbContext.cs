@@ -16,6 +16,7 @@ public class ArgusDbContext(DbContextOptions<ArgusDbContext> options) : Identity
     public DbSet<ErrorEvent> ErrorEvents => Set<ErrorEvent>();
     public DbSet<Insight> Insights => Set<Insight>();
     public DbSet<ProcessedMessage> ProcessedMessages => Set<ProcessedMessage>();
+    public DbSet<OperatorClientApp> OperatorClientApps => Set<OperatorClientApp>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -51,5 +52,12 @@ public class ArgusDbContext(DbContextOptions<ArgusDbContext> options) : Identity
         builder.Entity<Incident>().HasIndex(incident => new { incident.ClientAppId, incident.Status });
         builder.Entity<ErrorEvent>().HasIndex(error => new { error.ClientAppId, error.OccurredAtUtc });
         builder.Entity<Insight>().HasIndex(insight => new { insight.ClientAppId, insight.CreatedAtUtc });
+
+        // Which Operator may see which client app (AA-69). Deleting either side removes the row.
+        builder.Entity<OperatorClientApp>(entity =>
+        {
+            entity.HasKey(access => new { access.UserId, access.ClientAppId });
+            entity.HasOne<IdentityUser>().WithMany().HasForeignKey(access => access.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }

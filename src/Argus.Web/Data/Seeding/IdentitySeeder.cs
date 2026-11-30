@@ -1,4 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Argus.Web.Data.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace Argus.Web.Data.Seeding;
 
@@ -6,7 +8,7 @@ namespace Argus.Web.Data.Seeding;
 /// Creates the Admin and Operator roles and one account for each (§4). Runs on every start and does nothing once they exist.
 /// Passwords come from configuration (user secrets locally, environment variables in Docker), never from code.
 /// </summary>
-public class IdentitySeeder(UserManager<IdentityUser> users, RoleManager<IdentityRole> roles, IConfiguration configuration)
+public class IdentitySeeder(UserManager<IdentityUser> users, RoleManager<IdentityRole> roles, IConfiguration configuration, ArgusDbContext db)
 {
     private static readonly (string UserName, string Email, string Role)[] Accounts =
     [
@@ -34,6 +36,13 @@ public class IdentitySeeder(UserManager<IdentityUser> users, RoleManager<Identit
             var user = new IdentityUser { UserName = userName, Email = email, EmailConfirmed = true };
             Check(await users.CreateAsync(user, password), $"create '{userName}'");
             Check(await users.AddToRoleAsync(user, role), $"add '{userName}' to {role}");
+
+            // AA-69: the seeded Operator may see every seeded client, so the demo works without assigning first.
+            if (role == ArgusRoles.Operator)
+            {
+                db.OperatorClientApps.AddRange(await db.ClientApps.Select(app => new OperatorClientApp { UserId = user.Id, ClientAppId = app.Id }).ToListAsync());
+                await db.SaveChangesAsync();
+            }
         }
     }
 

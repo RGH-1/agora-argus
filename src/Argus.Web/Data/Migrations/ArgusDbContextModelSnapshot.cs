@@ -17,7 +17,7 @@ namespace Argus.Web.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -318,6 +318,21 @@ namespace Argus.Web.Data.Migrations
                     b.ToTable("MetricDefinitions");
                 });
 
+            modelBuilder.Entity("Argus.Web.Data.Entities.OperatorClientApp", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("ClientAppId")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "ClientAppId");
+
+                    b.HasIndex("ClientAppId");
+
+                    b.ToTable("OperatorClientApps");
+                });
+
             modelBuilder.Entity("Argus.Web.Data.Entities.ProcessedMessage", b =>
                 {
                     b.Property<Guid>("MessageId")
@@ -579,6 +594,23 @@ namespace Argus.Web.Data.Migrations
                     b.HasOne("Argus.Web.Data.Entities.ClientApp", "ClientApp")
                         .WithMany()
                         .HasForeignKey("ClientAppId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClientApp");
+                });
+
+            modelBuilder.Entity("Argus.Web.Data.Entities.OperatorClientApp", b =>
+                {
+                    b.HasOne("Argus.Web.Data.Entities.ClientApp", "ClientApp")
+                        .WithMany()
+                        .HasForeignKey("ClientAppId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
