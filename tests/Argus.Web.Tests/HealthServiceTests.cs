@@ -9,6 +9,7 @@ using Argus.Web.Repositories;
 using Argus.Web.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Argus.Web.Tests;
@@ -361,5 +362,46 @@ public class HealthServiceTests : IAsyncLifetime
 
         Assert.False(await _db.MetricDefinitions.AnyAsync());
         Assert.Equal(2, await _db.DataPoints.CountAsync(point => point.Name == "order.placed")); // the data is still stored
+    }
+
+
+    [Fact]
+    public async Task A_failed_save_keeps_neither_the_work_nor_the_MessageId_so_the_retry_does_it_once()
+    {
+        var error = new ErrorReported { ClientId = "agora", Message = "boom", ExceptionType = "X" };
+
+        // 1st delivery: the database fails while saving (e.g. SQL Server is briefly unreachable).
+        await using (var failing = new ArgusDbContext(new DbContextOptionsBuilder<ArgusDbContext>()
+            .UseSqlite(_connection).AddInterceptors(new FailingSave()).Options))
+        {
+            await Assert.ThrowsAsync<DbUpdateException>(() => NewService(failing).ProcessAsync(error));
+        }
+        // Nothing half-done: no error row and no MessageId, so the message isn't wrongly marked as processed.
+        Assert.Empty(await _db.ErrorEvents.ToListAsync());
+        Assert.Empty(await _db.ProcessedMessages.ToListAsync());
+
+        // 2nd delivery: the consumer's retry, in a new scope like in production. This time it works.
+        await NewService(_db).ProcessAsync(error);
+
+        // 3rd delivery: RabbitMQ delivers it once more (e.g. the ack was lost). Skipped.
+        await using (var later = new ArgusDbContext(new DbContextOptionsBuilder<ArgusDbContext>().UseSqlite(_connection).Options))
+        {
+            await NewService(later).ProcessAsync(error);
+        }
+
+        Assert.Single(await _db.ErrorEvents.ToListAsync());
+        Assert.Single(await _db.ProcessedMessages.ToListAsync());
+    }
+
+    private static HealthService NewService(ArgusDbContext db) =>
+        new(new ClientAppRepository(db), new HealthRepository(db), new IncidentRepository(db),
+            new FakeClientNotifier(), new FakeStatusBoardNotifier(), NullLogger<HealthService>.Instance);
+
+    /// <summary>Makes every SaveChanges fail, like a database that went away mid-message.</summary>
+    private sealed class FailingSave : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            throw new DbUpdateException("Simulated database failure");
     }
 }
