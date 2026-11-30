@@ -10,7 +10,8 @@ public class ClientSwitcherViewComponent(IClientAppService clientAppService) : V
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var clients = await clientAppService.GetAllAsync(HttpContext.RequestAborted);
+        var clients = await clientAppService.GetVisibleAsync(UserClaimsPrincipal, HttpContext.RequestAborted);
+        if (clients.Count == 0) return Content(string.Empty); // nothing to switch between
         var selected = ClientSelection.Resolve(HttpContext, clients, Request.Query["clientId"].FirstOrDefault());
 
         // Back to the same page without its ?clientId=, which would otherwise win over the new choice.

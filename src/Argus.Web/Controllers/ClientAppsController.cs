@@ -91,7 +91,7 @@ public class ClientAppsController(IClientAppService clientAppService, MetricSeed
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Select(string clientId, string? returnUrl, CancellationToken cancellationToken)
     {
-        if (await clientAppService.GetByClientIdAsync(clientId, cancellationToken) is null) return NotFound();
+        if (await clientAppService.GetVisibleByClientIdAsync(User, clientId, cancellationToken) is null) return NotFound();
         ClientSelection.Remember(HttpContext, clientId);
         return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : "/"); // only local addresses, like the login page
     }
@@ -102,6 +102,7 @@ public class ClientAppsController(IClientAppService clientAppService, MetricSeed
     public async Task<IActionResult> Maintenance(string clientId, bool enabled, [StringLength(200)] string? message, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
+        if (await clientAppService.GetVisibleByClientIdAsync(User, clientId, cancellationToken) is null) return NotFound();
         return await clientAppService.SetMaintenanceAsync(clientId, enabled, message, cancellationToken)
             ? RedirectToAction("Index", "Home")
             : NotFound();

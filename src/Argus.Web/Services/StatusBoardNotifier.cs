@@ -8,8 +8,8 @@ namespace Argus.Web.Services;
 /// <summary>Tells the open Argus pages what changed, through the StatusHub (SignalR). Both methods never throw.</summary>
 public interface IStatusBoardNotifier
 {
-    /// <summary>A heartbeat, start or stop changed the numbers on the board: open status boards reload their cards.</summary>
-    Task BoardChangedAsync(CancellationToken cancellationToken = default);
+    /// <summary>A heartbeat, start or stop changed the client's numbers on the board: open status boards reload their cards.</summary>
+    Task BoardChangedAsync(string clientId, CancellationToken cancellationToken = default);
 
     /// <summary>A client's health changed: every open page shows an alert, with the incident it opened or resolved.</summary>
     Task StatusChangedAsync(ClientApp client, HealthStatusChanged change, Incident? incident, CancellationToken cancellationToken = default);
@@ -17,11 +17,11 @@ public interface IStatusBoardNotifier
 
 public class StatusBoardNotifier(IHubContext<StatusHub> hub, ILogger<StatusBoardNotifier> logger) : IStatusBoardNotifier
 {
-    public Task BoardChangedAsync(CancellationToken cancellationToken = default) =>
-        SendAsync("BoardChanged", [], cancellationToken);
+    public Task BoardChangedAsync(string clientId, CancellationToken cancellationToken = default) =>
+        SendAsync(clientId, "BoardChanged", [], cancellationToken);
 
     public Task StatusChangedAsync(ClientApp client, HealthStatusChanged change, Incident? incident, CancellationToken cancellationToken = default) =>
-        SendAsync("StatusChanged",
+        SendAsync(client.ClientId, "StatusChanged",
         [
             new
             {
@@ -34,10 +34,12 @@ public class StatusBoardNotifier(IHubContext<StatusHub> hub, ILogger<StatusBoard
             },
         ], cancellationToken);
 
-    private async Task SendAsync(string method, object?[] args, CancellationToken cancellationToken)
+    private async Task SendAsync(string clientId, string method, object?[] args, CancellationToken cancellationToken)
     {
         try
         {
+            // Only the people who may see this client (AA-69): its Operators and the Admins.
+            await hub.Clients.Groups([StatusHub.GroupFor(clientId), StatusHub.AdminsGroup]).SendCoreAsync(method, args, cancellationToken);
             await hub.Clients.All.SendCoreAsync(method, args, cancellationToken);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
