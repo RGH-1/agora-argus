@@ -108,6 +108,12 @@
                 {
                     <span class="label">All client apps</span>
                 }
+                @if (IsSectionDefined("ContextActions"))
+                {
+                    <div class="context-actions">
+                        @await RenderSectionAsync("ContextActions", required: false)
+                    </div>
+                }
             </header>
         }
         else

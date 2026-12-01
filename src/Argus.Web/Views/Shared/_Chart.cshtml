@@ -1,4 +1,4 @@
-﻿@using Argus.Web.Data.Entities
+@using Argus.Web.Data.Entities
 @model Argus.Web.Services.ChartData
 @{
     // One partial for every chart (§4.3): a number tile is drawn here, a line or bar chart by Chart.js from the JSON below.
@@ -10,27 +10,30 @@
           + (metric.GroupBy == MetricGroupBy.None ? "" : $", top {metric.GroupBy.ToString().ToLower()}s");
 }
 
-<div class="card h-100">
-    <div class="card-header py-2">
-        <strong>@metric.Name</strong>
-        <div class="small text-muted">@describe</div>
-    </div>
-    <div class="card-body">
+<section class="panel chart-panel h-100">
+    <header>
+        <h2 class="section-title mb-1">@metric.Name</h2>
+        <p class="label mb-0">@describe</p>
+    </header>
+    <div>
         @if (isTile)
         {
-            <div class="display-6">@(Model.Total?.ToString("0.##") ?? "—")</div>
+            <div class="metric">@(Model.Total?.ToString("0.##") ?? "—")</div>
         }
         else if (!Model.HasData)
         {
-            <p class="text-muted small mb-0">No data in this time range.</p>
+            <div class="chart-empty">
+                <i class="bi bi-graph-up" aria-hidden="true"></i>
+                <p class="mb-0">No data in this time range.</p>
+            </div>
         }
         else
         {
-            <div style="height: 240px">
+            <div class="chart-canvas">
                 <canvas data-chart="chart-data-@metric.Id" role="img" aria-label="@metric.Name"></canvas>
             </div>
             @* Json.Serialize escapes < and >, so a forum name or post title can't break out of the script tag. *@
             <script type="application/json" id="chart-data-@metric.Id">@Json.Serialize(new { type = metric.Chart == ChartType.Bar ? "bar" : "line", labels = Model.Labels, series = Model.Series })</script>
         }
     </div>
-</div>
+</section>

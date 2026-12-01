@@ -1,4 +1,4 @@
-﻿@using Argus.Contracts
+@using Argus.Contracts
 @using Argus.Web.Data.Entities
 @model IReadOnlyList<Insight>
 @{
@@ -7,20 +7,18 @@
 
     string BadgeClass(InsightSeverity severity) => severity switch
     {
-        InsightSeverity.Critical => "text-bg-danger",
-        InsightSeverity.Warning => "text-bg-warning",
-        _ => "text-bg-info",
+        InsightSeverity.Critical => "down",
+        InsightSeverity.Warning => "degraded",
+        _ => "",
     };
 }
 
-<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-    <h1 class="h3 mb-0">Insights <small class="text-muted">@client.Name</small></h1>
-    <form asp-action="Generate" asp-route-clientId="@client.ClientId" method="post"
-          onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Asking the AI…';">
-        <button class="btn btn-sm btn-primary">Generate insights</button>
-    </form>
-    <span class="small text-muted">The AI reads the last 7 days of @client.Name's charts, incidents and errors. Suggestions only: Argus never acts on them.</span>
-</div>
+<header class="monitor-heading">
+    <div class="label">Analyze</div>
+    <h1>Insights</h1>
+    <partial name="_ClientIdentity" model="client" />
+    <p>The AI reads the last 7 days of @client.Name's charts, incidents and errors. Suggestions only: Argus never acts on them.</p>
+</header>
 
 @if (TempData["Message"] is string message)
 {
@@ -33,23 +31,33 @@
 
 @if (Model.Count == 0)
 {
-    <p class="text-muted">No insights for @client.Name yet.</p>
+    <div class="panel empty-state">
+        <i class="bi bi-stars" aria-hidden="true"></i>
+        <p class="mb-0">No insights for @client.Name yet.</p>
+    </div>
 }
 
 <div class="row g-3">
     @foreach (var insight in Model)
     {
         <div class="col-12 col-lg-6">
-            <div class="card h-100">
-                <div class="card-header py-2 d-flex justify-content-between align-items-center gap-2">
-                    <strong>@insight.Title</strong>
-                    <span class="badge @BadgeClass(insight.Severity)">@insight.Severity</span>
-                </div>
-                <div class="card-body">
+            <article class="panel h-100 insight-panel">
+                <header class="insight-header">
+                    <span class="pill @BadgeClass(insight.Severity)">@insight.Severity</span>
+                    <h2 class="section-title mb-0">@insight.Title</h2>
+                </header>
+                <div>
                     <p class="mb-2">@insight.Detail</p>
-                    <div class="small text-muted">@insight.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                    <div class="data text-muted">@insight.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</div>
                 </div>
-            </div>
+            </article>
         </div>
     }
 </div>
+
+@section ContextActions {
+    <form asp-action="Generate" asp-route-clientId="@client.ClientId" method="post"
+          onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Asking the AI…';">
+        <button class="btn btn-sm btn-primary">Generate insights</button>
+    </form>
+}

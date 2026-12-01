@@ -1003,3 +1003,72 @@ a {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Analyze pages */
+.context-actions {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.context-actions .btn {
+  white-space: nowrap;
+}
+
+.chart-panel,
+.insight-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-md);
+  overflow-wrap: anywhere;
+}
+
+.chart-canvas {
+  position: relative;
+  height: 240px;
+}
+
+.chart-empty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-sm);
+  height: 240px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.chart-empty .bi {
+  font-size: 1.5rem;
+}
+
+.metrics-table {
+  min-width: 47rem;
+}
+
+.metrics-table td:first-child,
+.metrics-table code {
+  overflow-wrap: anywhere;
+}
+
+.metric-form {
+  max-width: 40rem;
+  overflow-wrap: anywhere;
+}
+
+.metric-form fieldset {
+  padding-bottom: var(--space-md);
+  margin-bottom: var(--space-md);
+  border-bottom: 1px solid var(--line);
+}
+
+.metric-form legend {
+  margin-bottom: var(--space-md);
+}
+
+.insight-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}

@@ -1,16 +1,22 @@
-﻿@model Argus.Web.Data.Entities.MetricDefinition
+@model Argus.Web.Data.Entities.MetricDefinition
 @{
     ViewData["Title"] = $"Delete {Model.Name}";
 }
 
-<h1 class="h3 mb-3">Delete chart <q>@Model.Name</q>?</h1>
+<header class="monitor-heading">
+    <div class="label">Analyze</div>
+    <h1>Delete chart <q>@Model.Name</q>?</h1>
+    <partial name="_ClientIdentity" model="Model.ClientApp" />
+</header>
 
-<p style="max-width: 40rem">
-    The chart disappears from @Model.ClientApp.Name's dashboard. The data stays: <code>@Model.Source</code> keeps being stored,
-    and you can build a new chart on it at any time.
-</p>
+<section class="panel metric-form">
+    <p>
+        The chart disappears from @Model.ClientApp.Name's dashboard. The data stays: <code>@Model.Source</code> keeps being stored,
+        and you can build a new chart on it at any time.
+    </p>
 
-<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
-    <button class="btn btn-danger">Delete</button>
-    <a asp-action="Index" asp-route-clientId="@Model.ClientApp.ClientId" class="btn btn-link">Cancel</a>
-</form>
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+        <button class="btn btn-danger">Delete</button>
+        <a asp-action="Index" asp-route-clientId="@Model.ClientApp.ClientId" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+</section>
