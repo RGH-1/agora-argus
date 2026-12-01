@@ -1,0 +1,31 @@
+# Build outputs and generated test artifacts
+**/bin/
+**/obj/
+**/TestResults/
+**/.artifacts/
+artifacts/
+*.trx
+*.coverage
+*.coveragexml
+
+# Source-control and IDE state
+.git/
+.vs/
+.vscode/
+*.suo
+*.user
+
+# Local configuration, credentials, and certificates
+.env
+**/.env
+**/.env.local
+**/secrets.json
+**/appsettings.*.local.json
+*.pfx
+*.pem
+*.key
+
+# Temporary files
+**/*.tmp
+**/*.log
+**/*~
