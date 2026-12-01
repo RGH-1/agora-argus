@@ -355,6 +355,9 @@ textarea.form-control { min-height: auto; }
 .row.justify-content-center > [class*="col-"] > form { padding: 1.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }.table-responsive { padding: .25rem; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }.table > :not(caption) > * > * { padding: .85rem; border-color: var(--line); }.badge { border-radius: 999px; }.btn-danger { background: var(--danger); border-color: var(--danger); }.btn-outline-warning { color: var(--pro-gold); border-color: var(--pro-gold); }.btn-outline-warning:hover { color: #fff; background: var(--pro-gold); border-color: var(--pro-gold); }
 
 .agora-toast {
+.agora-moderation-intro { max-width: 1200px; margin: 0 auto 2rem; }.agora-moderation-tabs { display: flex; gap: .25rem; overflow-x: auto; margin-top: 1.25rem; border-bottom: 1px solid var(--line); }.agora-moderation-tabs a { padding: .65rem .85rem; color: var(--ink-muted); font-size: .875rem; font-weight: 700; text-decoration: none; white-space: nowrap; }.agora-moderation-tabs a:hover { color: var(--ember-deep); background: var(--ember-tint); }.agora-moderation-tabs a:first-child { color: var(--ember); border-bottom: 2px solid var(--ember); }
+
+.agora-toast {
   overflow: hidden;
   color: var(--ink);
   background: var(--surface);
