@@ -3,11 +3,15 @@
     ViewData["Title"] = "Status board";
 }
 
-<h1 class="h3 mb-3">Status board</h1>
+<header class="monitor-heading">
+    <div class="label">Monitor</div>
+    <h1>Status board</h1>
+    <p>Client health updates live from heartbeats. Times are in UTC.</p>
+</header>
 
-<div id="board">
+<section id="board" aria-label="Client apps">
     <partial name="_Board" model="Model" />
-</div>
+</section>
 
 @section Scripts {
     <script>
