@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status board - Argus (sample)</title>
+<!-- Sample only: the real build self-hosts these fonts and icons (design/README.md). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../src/Argus.Web/wwwroot/lib/bootstrap/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<style>
+:root {
+  --rail: #141B26; --rail-raised: #1E2735; --rail-text: #C9D1DC; --rail-muted: #8A96A8;
+  --accent: #2F5BD3; --accent-deep: #2449AE; --accent-tint: #EAF0FD;
+  --ground: #F4F6F9; --surface: #FFFFFF; --line: #E3E7ED; --line-strong: #CDD3DC;
+  --ink: #111827; --ink-muted: #5B6576;
+  --healthy: #15703A; --healthy-tint: #E7F6EC; --degraded: #8A5A00; --degraded-solid: #F2B01E; --degraded-tint: #FDF3DC;
+  --down: #B42318; --down-tint: #FDECEA; --stopped: #4B5563; --stopped-tint: #EEF0F3;
+  --float: 0 8px 24px rgb(17 24 39 / .12);
+  --bs-body-font-family: "IBM Plex Sans", system-ui, sans-serif;
+  --bs-body-color: var(--ink); --bs-body-bg: var(--ground);
+}
+body { font-size: .9375rem; line-height: 1.55; }
+::selection { background: var(--accent-tint); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.label { font-size: .8125rem; font-weight: 500; color: var(--ink-muted); }
+
+/* Shell */
+.rail { position: fixed; inset: 0 auto 0 0; width: 240px; background: var(--rail); color: var(--rail-text); display: flex; flex-direction: column; padding: 20px 14px; }
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 600; font-size: 1.15rem; color: #fff; text-decoration: none; padding: 0 8px 20px; }
+.brand .eye { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #6F8FEA; display: grid; place-items: center; }
+.brand .eye::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #6F8FEA; }
+.rail h2 { font-size: .75rem; font-weight: 500; color: var(--rail-muted); margin: 18px 12px 6px; letter-spacing: .02em; }
+.rail a.item { display: flex; align-items: center; gap: .7rem; color: var(--rail-text); text-decoration: none; padding: 8px 12px; border-radius: 8px; font-size: .9rem; }
+.rail a.item:hover { background: var(--rail-raised); color: #fff; }
+.rail a.item.active { background: var(--rail-raised); color: #fff; box-shadow: inset 0 0 0 1px #2B3648; }
+.rail .who { margin-top: auto; border-top: 1px solid #253043; padding: 14px 8px 0; font-size: .85rem; }
+.work { margin-left: 240px; min-height: 100vh; }
+.context { height: 56px; background: var(--surface); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; padding: 0 32px; position: sticky; top: 0; z-index: 5; }
+.page { padding: 28px 32px 48px; max-width: 1440px; }
+
+/* Lamp */
+.lamp { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.lamp.healthy { background: #1F9D55; } .lamp.degraded { background: var(--degraded-solid); } .lamp.down { background: #D64545; } .lamp.stopped { background: #8A93A3; }
+.lamp.down, .lamp.degraded { animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgb(214 69 69 / .45); } 50% { box-shadow: 0 0 0 5px rgb(214 69 69 / 0); } }
+@media (prefers-reduced-motion: reduce) { .lamp { animation: none !important; } }
+
+/* Pills */
+.pill { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: 2px 10px; font-size: .8125rem; font-weight: 500; }
+.pill.healthy { background: var(--healthy-tint); color: var(--healthy); } .pill.degraded { background: var(--degraded-tint); color: var(--degraded); }
+.pill.down { background: var(--down-tint); color: var(--down); } .pill.stopped { background: var(--stopped-tint); color: var(--stopped); }
+.tag { display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--line-strong); color: var(--ink-muted); border-radius: 999px; padding: 0 8px; font-size: .75rem; }
+
+/* Panels */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.panel-head { display: flex; align-items: center; gap: .6rem; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.panel-head h3 { font-size: 1rem; font-weight: 600; margin: 0; }
+.panel-body { padding: 16px 20px; }
+.client.down { border-color: #F1B8B2; } .client.down .pill.down { background: #fff; box-shadow: inset 0 0 0 1px #F1B8B2; } .client.down .panel-head { background: var(--down-tint); border-bottom-color: #F6CFCA; }
+.client dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: .875rem; }
+.client dt { font-weight: 500; color: var(--ink-muted); } .client dd { margin: 0; text-align: right; }
+.client .foot { display: flex; gap: 16px; padding: 10px 20px; border-top: 1px solid var(--line); font-size: .85rem; }
+a { color: var(--accent); text-decoration: none; } a:hover { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 3px; }
+
+.summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.metric { font-family: "IBM Plex Mono", monospace; font-size: 2rem; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+/* Table */
+table.t { width: 100%; font-size: .875rem; }
+table.t th { font-size: .8125rem; font-weight: 500; color: var(--ink-muted); background: var(--ground); padding: 10px 12px; border-bottom: 1px solid var(--line-strong); }
+table.t td { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+table.t tr:hover td { background: var(--ground); cursor: pointer; }
+
+.btn-a { background: var(--accent); color: #fff; border-radius: 8px; font-weight: 500; padding: 7px 14px; border: 0; }
+.btn-a:hover { background: var(--accent-deep); color: #fff; }
+.switcher { border: 1px solid var(--line-strong); border-radius: 8px; padding: 5px 12px; display: flex; align-items: center; gap: .5rem; background: var(--surface); font-size: .9rem; }
+
+.toast-sample { position: fixed; right: 24px; bottom: 24px; width: 340px; background: var(--surface); border-radius: 10px; box-shadow: var(--float); border: 1px solid var(--line); padding: 14px 16px; z-index: 20; }
+
+@media (max-width: 991px) { .rail { display: none; } .work { margin-left: 0; } .summary { grid-template-columns: repeat(2, 1fr); } .page, .context { padding-left: 16px; padding-right: 16px; } .toast-sample { display: none; } }
+</style>
+</head>
+<body>
+
+<nav class="rail" aria-label="Main">
+  <a class="brand" href="#"><span class="eye"></span>Argus</a>
+  <h2>Monitor</h2>
+  <a class="item active" href="#" aria-current="page"><i class="bi bi-grid-1x2"></i>Status board</a>
+  <a class="item" href="#"><i class="bi bi-exclamation-octagon"></i>Incidents</a>
+  <a class="item" href="#"><i class="bi bi-bug"></i>Errors</a>
+  <h2>Analyze</h2>
+  <a class="item" href="#"><i class="bi bi-speedometer2"></i>Dashboard</a>
+  <a class="item" href="#"><i class="bi bi-bar-chart-line"></i>Metrics</a>
+  <a class="item" href="#"><i class="bi bi-stars"></i>Insights</a>
+  <h2>Manage</h2>
+  <a class="item" href="#"><i class="bi bi-boxes"></i>Client apps</a>
+  <a class="item" href="#"><i class="bi bi-people"></i>Operators</a>
+  <div class="who"><div class="text-white">argus.admin</div><div style="color:var(--rail-muted)">Admin · <a href="#" style="color:var(--rail-text)">Log out</a></div></div>
+</nav>
+
+<div class="work">
+  <div class="context">
+    <button class="btn btn-sm d-lg-none" aria-label="Open menu"><i class="bi bi-list fs-5"></i></button>
+    <span class="label">All client apps · times in UTC</span>
+    <span class="ms-auto label mono">Live · updated 14:32:07</span>
+  </div>
+
+  <main class="page">
+    <div class="label mb-1">Monitor</div>
+    <h1 class="h4 fw-semibold mb-1">Status board</h1>
+    <p class="label mb-4">Health of every client app, updated live from heartbeats.</p>
+
+    <section class="summary mb-4" aria-label="Summary">
+      <div class="panel panel-body"><div class="label">Client apps</div><div class="metric">3</div></div>
+      <div class="panel panel-body"><div class="label">Not healthy</div><div class="metric" style="color:var(--down)">1</div></div>
+      <div class="panel panel-body"><div class="label">Open incidents</div><div class="metric">2</div></div>
+      <div class="panel panel-body"><div class="label">Errors, last hour</div><div class="metric">7</div></div>
+    </section>
+
+    <section class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-4" id="board" aria-label="Client apps">
+      <div class="col">
+        <article class="panel client down h-100 d-flex flex-column" data-client="demo">
+          <div class="panel-head"><span class="lamp down"></span><h3>Demo shop</h3><span class="mono label">demo</span><span class="pill down ms-auto">Down</span></div>
+          <div class="panel-body flex-grow-1"><dl>
+            <dt>Last heartbeat</dt><dd class="mono">14:29:41 <span class="label">(146 s ago)</span></dd>
+            <dt>Version</dt><dd class="mono">1.0.3</dd>
+            <dt>Database</dt><dd>—</dd>
+            <dt>Memory</dt><dd class="mono">—</dd>
+            <dt>Requests / errors</dt><dd class="mono">— / —</dd>
+          </dl></div>
+          <div class="foot"><a href="#">Dashboard</a><a href="#">Incidents</a><a href="#">Errors</a></div>
+        </article>
+      </div>
+      <div class="col">
+        <article class="panel client h-100 d-flex flex-column" data-client="agora">
+          <div class="panel-head"><span class="lamp healthy"></span><h3>Agora</h3><span class="mono label">agora</span><span class="pill healthy ms-auto">Healthy</span></div>
+          <div class="panel-body flex-grow-1"><dl>
+            <dt>Last heartbeat</dt><dd class="mono">14:32:04 <span class="label">(3 s ago)</span></dd>
+            <dt>Version</dt><dd class="mono">1.4.0</dd>
+            <dt>Database</dt><dd><span style="color:var(--healthy)">OK</span> <span class="label mono">(4 ms)</span></dd>
+            <dt>Memory</dt><dd class="mono">212 MB</dd>
+            <dt>Requests / errors</dt><dd class="mono">184 / 1</dd>
+          </dl></div>
+          <div class="foot"><a href="#">Dashboard</a><a href="#">Incidents</a><a href="#">Errors</a></div>
+        </article>
+      </div>
+      <div class="col">
+        <article class="panel client h-100 d-flex flex-column" data-client="blog">
+          <div class="panel-head"><span class="lamp stopped"></span><h3>Company blog</h3><span class="mono label">blog</span><span class="pill stopped ms-auto">Stopped</span></div>
+          <div class="px-3 pt-2"><span class="tag"><i class="bi bi-cone-striped"></i>Maintenance: back at 18:00</span></div>
+          <div class="panel-body flex-grow-1"><dl>
+            <dt>Last heartbeat</dt><dd class="mono">11:02:17 <span class="label">(3 h ago)</span></dd>
+            <dt>Version</dt><dd class="mono">2.1.0</dd>
+            <dt>Database</dt><dd>—</dd>
+          </dl></div>
+          <div class="foot"><a href="#">Dashboard</a><a href="#">Incidents</a><a href="#">Errors</a></div>
+        </article>
+      </div>
+    </section>
+
+    <div class="row g-3">
+      <div class="col-xl-7">
+        <section class="panel h-100">
+          <div class="panel-head"><h3>Requests per hour</h3><span class="label">Sum of sys.requests · agora · last 24 h</span></div>
+          <div class="panel-body"><div style="height:240px"><canvas id="chart" role="img" aria-label="Requests per hour for Agora"></canvas></div></div>
+        </section>
+      </div>
+      <div class="col-xl-5">
+        <section class="panel h-100">
+          <div class="panel-head"><h3>Open incidents</h3><a href="#" class="ms-auto label">View all</a></div>
+          <div class="table-responsive"><table class="t">
+            <thead><tr><th>Client</th><th>Cause</th><th>Opened (UTC)</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><span class="lamp down me-2"></span>demo</td><td>No heartbeat</td><td class="mono">14:30:11</td><td><span class="pill down">Open</span></td></tr>
+              <tr><td><span class="lamp healthy me-2"></span>agora</td><td>Slow database</td><td class="mono">09:14:52</td><td><span class="pill degraded">Acknowledged</span></td></tr>
+            </tbody>
+          </table></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-sample" role="status">
+  <div class="d-flex align-items-center gap-2 mb-1"><span class="lamp down"></span><strong style="color:var(--down)">Down</strong><span class="label">· Demo shop</span></div>
+  <div>No heartbeat for 120 s.</div>
+  <a href="#" class="small">View incident</a>
+</div>
+
+<script src="../../../src/Argus.Web/wwwroot/lib/chart.js/chart.umd.min.js"></script>
+<script>
+const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0') + ':00');
+const req = [42,31,22,18,15,19,34,61,98,132,151,166,172,158,163,149,140,155,171,190,176,128,87,59];
+const err = [1,0,0,0,0,0,1,2,3,2,4,3,2,1,7,3,2,1,2,3,2,1,1,0];
+Chart.defaults.font.family = '"IBM Plex Sans", sans-serif';
+Chart.defaults.color = '#5B6576';
+new Chart(document.getElementById('chart'), {
+  type: 'line',
+  data: { labels: hours, datasets: [
+    { label: 'Requests', data: req, borderColor: '#2F5BD3', borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: .3 },
+    { label: 'Errors', data: err, borderColor: '#E07A10', borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: .3 }
+  ] },
+  options: {
+    maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } },
+      tooltip: { backgroundColor: '#fff', titleColor: '#111827', bodyColor: '#111827', borderColor: '#E3E7ED', borderWidth: 1, padding: 10 } },
+    scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }, y: { grid: { color: '#E3E7ED' }, border: { display: false }, beginAtZero: true } }
+  }
+});
+</script>
+</body>
+</html>

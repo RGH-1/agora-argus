@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto Deals - Agora (sample)</title>
+<!-- Sample only: the real build self-hosts these fonts and icons (design/README.md). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../src/Agora.Web/wwwroot/lib/bootstrap/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<style>
+:root {
+  --ember: #C2410C; --ember-deep: #9A3412; --ember-bright: #F97316; --ember-tint: #FFF1EA;
+  --teal: #0F766E; --teal-tint: #E6F4F2; --pro-gold: #8A5A00; --pro-tint: #FDF3DC;
+  --ground: #FBF8F4; --surface: #FFFFFF; --surface-sunk: #F4EFE9; --line: #ECE4DC;
+  --ink: #1C1917; --ink-muted: #6B635C; --danger: #B42318; --warning-tint: #FDF3DC;
+  --f1: #C2410C; --f2: #0F766E; --f3: #6D28D9; --f4: #B91C5C; --f5: #1D4ED8; --f6: #4D7C0F;
+  --shadow: 0 1px 2px rgb(28 25 23 / .06), 0 8px 24px rgb(28 25 23 / .06);
+  --shadow-lift: 0 2px 4px rgb(28 25 23 / .07), 0 14px 32px rgb(28 25 23 / .09);
+  --bs-body-font-family: Figtree, system-ui, sans-serif;
+  --bs-body-color: var(--ink); --bs-body-bg: var(--ground); --bs-link-color-rgb: 194, 65, 12;
+}
+body { font-size: 1rem; line-height: 1.6; }
+::selection { background: var(--ember-tint); color: var(--ember-deep); }
+:focus-visible { outline: 3px solid var(--ember-tint); outline-offset: 2px; box-shadow: 0 0 0 1px var(--ember); }
+.display, h1, .wordmark { font-family: "Bricolage Grotesque", Figtree, sans-serif; letter-spacing: -0.02em; }
+.meta { font-size: .8125rem; font-weight: 500; color: var(--ink-muted); }
+
+/* Shell */
+.topbar { position: sticky; top: 0; z-index: 10; height: 64px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.wordmark { font-size: 1.5rem; font-weight: 700; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: .5rem; }
+.wordmark .mark { width: 30px; height: 30px; border-radius: 50%; background: var(--ember-bright); display: grid; place-items: center; color: #fff; font-size: 1rem; }
+.navlink { color: var(--ink); font-weight: 600; font-size: .9rem; text-decoration: none; padding: .45rem .85rem; border-radius: 999px; }
+.navlink:hover { background: var(--ember-tint); color: var(--ember-deep); }
+.navlink.active { color: var(--ember); box-shadow: inset 0 -2px 0 var(--ember); border-radius: 0; }
+.pro-pill { background: var(--pro-tint); color: var(--pro-gold); }
+.avatar { width: 40px; height: 40px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-weight: 700; font-size: .9rem; flex: none; }
+.avatar.sm { width: 32px; height: 32px; font-size: .75rem; }
+
+.banner { background: var(--warning-tint); border-bottom: 1px solid #F3E3BC; font-weight: 500; font-size: .9rem; }
+
+/* Buttons */
+.btn { border-radius: 999px; font-weight: 600; padding: .55rem 1.2rem; }
+.btn-ember { background: var(--ember); color: #fff; border: 0; }
+.btn-ember:hover { background: var(--ember-deep); color: #fff; }
+.btn-quiet { background: var(--surface-sunk); color: var(--ink); border: 0; padding: .35rem .9rem; font-size: .875rem; }
+.btn-quiet:hover { background: var(--line); }
+.btn-quiet.liked { background: var(--ember-tint); color: var(--ember-deep); }
+.btn-quiet.liked .bi { color: var(--ember-bright); }
+
+/* Forum header */
+.forum-head { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); overflow: hidden; }
+.forum-head .band { height: 6px; background: var(--f1); }
+.forum-tile { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; color: #fff; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 1.6rem; flex: none; }
+
+/* Post cards */
+.post-card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 20px 24px; color: inherit; text-decoration: none; transition: transform .15s cubic-bezier(.2,.8,.2,1), box-shadow .15s; }
+.post-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-lift); color: inherit; }
+.post-title { font-size: 1.125rem; font-weight: 650; line-height: 1.35; margin: .75rem 0 .35rem; overflow-wrap: anywhere; }
+.preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: #3b3632; max-width: 68ch; }
+.chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: 1px 10px; font-size: .8125rem; font-weight: 600; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.f1 { color: var(--f1); background: color-mix(in srgb, var(--f1) 10%, white); }
+.chip.f3 { color: var(--f3); background: color-mix(in srgb, var(--f3) 10%, white); }
+.badge-pro { display: inline-flex; align-items: center; gap: .25rem; background: var(--pro-tint); color: var(--pro-gold); border-radius: 999px; padding: 1px 8px; font-size: .75rem; font-weight: 700; }
+.name { font-weight: 650; }
+.actions { display: flex; gap: .5rem; align-items: center; margin-top: 1rem; }
+
+/* Side column */
+.side-card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; box-shadow: var(--shadow); }
+.rule-no { width: 26px; height: 26px; border-radius: 50%; background: var(--teal-tint); color: var(--teal); font-weight: 700; font-size: .8rem; display: grid; place-items: center; flex: none; }
+
+/* Toast */
+.toast-sample { position: fixed; top: 80px; right: 20px; width: 340px; background: var(--surface); border-radius: 14px; box-shadow: 0 12px 32px rgb(28 25 23 / .12); border: 1px solid var(--line); padding: 14px 16px; display: flex; gap: 12px; z-index: 20; }
+.toast-sample .bi { font-size: 1.4rem; color: var(--teal); }
+@media (max-width: 991px) { .toast-sample { display: none; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="container h-100 d-flex align-items-center gap-3" style="max-width:1120px">
+    <a class="wordmark" href="#"><span class="mark"><i class="bi bi-chat-heart-fill"></i></span>Agora</a>
+    <nav class="d-none d-md-flex gap-1 ms-3 h-100 align-items-center">
+      <a class="navlink active h-100 d-flex align-items-center" href="#">Forums</a>
+      <a class="navlink" href="#">Rules</a>
+      <a class="navlink" href="#">Moderation <i class="bi bi-chevron-down small"></i></a>
+    </nav>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <a class="navlink d-none d-sm-inline" href="#">My forums</a>
+      <a class="navlink pro-pill d-none d-sm-inline-flex align-items-center gap-1" href="#"><i class="bi bi-patch-check-fill"></i>Agora Pro</a>
+      <button class="btn p-0 border-0" aria-label="Account menu"><span class="avatar sm" style="background:#6D28D9">LM</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="banner">
+  <div class="container py-2 d-flex gap-2 align-items-center" style="max-width:1120px"><i class="bi bi-cone-striped" aria-hidden="true"></i>Scheduled maintenance tonight from 22:00. Posting may be paused for a few minutes.</div>
+</div>
+
+<main class="container py-5" style="max-width:1120px">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <a href="#" class="meta text-decoration-none d-inline-flex align-items-center gap-1 mb-3"><i class="bi bi-arrow-left"></i>All forums</a>
+
+      <section class="forum-head mb-4">
+        <div class="band"></div>
+        <div class="p-4 d-flex gap-3 align-items-start flex-wrap">
+          <div class="forum-tile" style="background:var(--f1)">C</div>
+          <div class="flex-grow-1" style="min-width:0">
+            <h1 class="h2 mb-1">Crypto Deals</h1>
+            <p class="mb-2" style="max-width:60ch">Coins, wallets and the deals worth knowing about. Be sceptical, share sources, and never post your keys.</p>
+            <div class="meta">Created by Nadia Haddad <span class="badge-pro ms-1" title="Verified Pro member" aria-label="Verified Pro member"><i class="bi bi-patch-check-fill"></i>Pro</span> · 128 posts</div>
+          </div>
+          <a class="btn btn-ember" href="#"><i class="bi bi-plus-lg me-1"></i>Create post</a>
+        </div>
+      </section>
+
+      <div class="d-flex flex-column gap-4">
+        <a class="post-card" href="#">
+          <div class="d-flex gap-3 align-items-center">
+            <span class="avatar" style="background:#0F766E">KS</span>
+            <div style="min-width:0">
+              <div><span class="name">Karim Saleh</span> <span class="badge-pro ms-1" title="Verified Pro member"><i class="bi bi-patch-check-fill"></i>Pro</span></div>
+              <div class="meta d-flex align-items-center gap-2"><span class="chip f1">Crypto Deals</span><span title="1 Dec 2026, 14:05">2 h ago</span></div>
+            </div>
+          </div>
+          <h2 class="post-title">Is anyone else seeing the 0.1% fee drop on transfers this week?</h2>
+          <p class="preview mb-0">Moved some funds last night and the fee was a fraction of what I paid in October. Not sure if it's a promo or a permanent change. Has anyone found an announcement? I'd rather not get surprised when it goes back up, so posting what I found so far and the screenshots of both receipts below…</p>
+          <div class="actions">
+            <span class="btn btn-quiet liked"><i class="bi bi-heart-fill me-1"></i>24</span>
+            <span class="btn btn-quiet"><i class="bi bi-chat me-1"></i>9</span>
+            <span class="ms-auto meta">Read <i class="bi bi-arrow-right"></i></span>
+          </div>
+        </a>
+
+        <a class="post-card" href="#">
+          <div class="d-flex gap-3 align-items-center">
+            <span class="avatar" style="background:#B91C5C">RA</span>
+            <div style="min-width:0">
+              <div><span class="name">Rana Aoun</span></div>
+              <div class="meta d-flex align-items-center gap-2"><span class="chip f1">Crypto Deals</span><span>5 h ago</span></div>
+            </div>
+          </div>
+          <h2 class="post-title">A beginner's checklist before you buy your first coin</h2>
+          <p class="preview mb-0">Wrote this up for my brother and figured it might help someone here: pick a regulated exchange, turn on two-factor, start with an amount you can forget about, and write down where your recovery phrase lives.</p>
+          <div class="actions">
+            <span class="btn btn-quiet"><i class="bi bi-heart me-1"></i>61</span>
+            <span class="btn btn-quiet"><i class="bi bi-chat me-1"></i>17</span>
+            <span class="ms-auto meta">Read <i class="bi bi-arrow-right"></i></span>
+          </div>
+        </a>
+
+        <a class="post-card" href="#">
+          <div class="d-flex gap-3 align-items-center">
+            <span class="avatar" style="background:#1D4ED8">OM</span>
+            <div style="min-width:0">
+              <div><span class="name">Omar Mansour</span></div>
+              <div class="meta d-flex align-items-center gap-2"><span class="chip f1">Crypto Deals</span><span>Yesterday</span></div>
+            </div>
+          </div>
+          <h2 class="post-title">Hardware wallet vs. phone app: what are you using?</h2>
+          <p class="preview mb-0">Curious what the split is here.</p>
+          <div class="actions">
+            <span class="btn btn-quiet"><i class="bi bi-heart me-1"></i>8</span>
+            <span class="btn btn-quiet"><i class="bi bi-chat me-1"></i>3</span>
+            <span class="ms-auto meta">Read <i class="bi bi-arrow-right"></i></span>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <aside class="col-lg-4">
+      <div class="side-card mb-4">
+        <h2 class="h6 fw-bold mb-3">Community rules</h2>
+        <ol class="list-unstyled d-flex flex-column gap-3 mb-3">
+          <li class="d-flex gap-2"><span class="rule-no">1</span><span>Be respectful. Disagree with ideas, not people.</span></li>
+          <li class="d-flex gap-2"><span class="rule-no">2</span><span>No spam, scams or self-promotion.</span></li>
+          <li class="d-flex gap-2"><span class="rule-no">3</span><span>Keep posts on the forum's topic.</span></li>
+        </ol>
+        <a href="#" class="meta">See all rules</a>
+      </div>
+      <div class="side-card">
+        <h2 class="h6 fw-bold mb-3">Other forums</h2>
+        <div class="d-flex flex-column gap-3">
+          <a href="#" class="d-flex gap-2 align-items-center text-decoration-none text-reset"><span class="forum-tile" style="width:36px;height:36px;font-size:1rem;border-radius:10px;background:var(--f3)">B</span><span><span class="fw-semibold d-block">Book Club</span><span class="meta">42 posts</span></span></a>
+          <a href="#" class="d-flex gap-2 align-items-center text-decoration-none text-reset"><span class="forum-tile" style="width:36px;height:36px;font-size:1rem;border-radius:10px;background:var(--f2)">G</span><span><span class="fw-semibold d-block">Gardening</span><span class="meta">87 posts</span></span></a>
+          <a href="#" class="d-flex gap-2 align-items-center text-decoration-none text-reset"><span class="forum-tile" style="width:36px;height:36px;font-size:1rem;border-radius:10px;background:var(--f6)">H</span><span><span class="fw-semibold d-block">Hiking Lebanon</span><span class="meta">31 posts</span></span></a>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div class="toast-sample" role="status">
+  <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+  <div><div class="fw-semibold">Forum approved</div><div class="meta">"Hiking Lebanon" is now live. View it</div></div>
+</div>
+
+<footer class="border-top py-4" style="border-color:var(--line)!important">
+  <div class="container meta d-flex gap-3" style="max-width:1120px"><span class="wordmark" style="font-size:1rem">Agora</span><a href="#">Privacy</a><span class="ms-auto">© 2026</span></div>
+</footer>
+</body>
+</html>
