@@ -1,4 +1,4 @@
 @{
     ViewData["Title"] = "Moderation";
 }
-<section class="agora-moderation-intro"><h1>Moderation</h1><p class="text-muted">Review community activity, resolve reports, and keep Agora welcoming.</p><div class="agora-moderation-tabs"><a asp-area="Moderation" asp-controller="Forums" asp-action="Index">Forums</a><a asp-area="Moderation" asp-controller="Reports" asp-action="Index">Reports</a><a asp-area="Moderation" asp-controller="Rules" asp-action="Index">Rules</a><a asp-area="Moderation" asp-controller="Users" asp-action="Index">Users</a><a asp-area="Moderation" asp-controller="Argus" asp-action="Index">Argus panel</a></div></section>
+<section class="agora-moderation-intro"><h1>Moderation</h1><p class="text-muted">Review community activity, resolve reports, and keep Agora welcoming.</p><partial name="_ModerationTabs" /></section>

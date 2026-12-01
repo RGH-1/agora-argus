@@ -1,0 +1,12 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? " agora-moderation-tab--active" : string.Empty;
+}
+<nav class="agora-moderation-tabs" aria-label="Moderation sections">
+    <a class="agora-moderation-tab@(Active("Forums"))" asp-area="Moderation" asp-controller="Forums" asp-action="Index">Forums</a>
+    <a class="agora-moderation-tab@(Active("Reports"))" asp-area="Moderation" asp-controller="Reports" asp-action="Index">Reports</a>
+    <a class="agora-moderation-tab@(Active("Rules"))" asp-area="Moderation" asp-controller="Rules" asp-action="Index">Rules</a>
+    <a class="agora-moderation-tab@(Active("Users"))" asp-area="Moderation" asp-controller="Users" asp-action="Index">Users</a>
+    <a class="agora-moderation-tab@(Active("Argus"))" asp-area="Moderation" asp-controller="Argus" asp-action="Index">Argus panel</a>
+</nav>

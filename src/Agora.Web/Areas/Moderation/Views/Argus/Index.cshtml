@@ -6,6 +6,7 @@
     string Severity(InsightSeverity value) => value switch { InsightSeverity.Critical => "danger", InsightSeverity.Warning => "warning", _ => "info" };
 }
 <h1 class="mb-4">Argus panel</h1>
+<partial name="_ModerationTabs" />
 <div class="row g-3 mb-4">
     <div class="col-md-6"><section class="card h-100"><div class="card-body"><h2 class="h5">Current health</h2>
         @if (Model.LatestHealth is null) { <p class="text-muted mb-0">No health updates received yet.</p> }

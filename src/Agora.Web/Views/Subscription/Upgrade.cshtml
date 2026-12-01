@@ -1,6 +1,6 @@
 @model Agora.Web.Models.Subscription.SubscriptionUpgradeViewModel
 @{ ViewData["Title"] = "Upgrade to Agora Pro"; }
-<div class="row justify-content-center"><div class="col-lg-7 col-xl-6"><div class="card shadow-sm border-primary mt-4"><div class="card-body p-4 p-md-5 text-center">
+<div class="agora-subscription row justify-content-center"><div class="col-lg-7 col-xl-6"><div class="card agora-subscription-card shadow-sm border-primary mt-4"><div class="card-body p-4 p-md-5 text-center">
     <h1 class="h2">Agora Pro</h1><p class="display-6 fw-bold mb-4">$4.99</p>
     @if (Model.IsPro)
     { <div class="alert alert-success">Your Agora Pro membership is active. Unlimited forum creation is unlocked.</div><a class="btn btn-primary" asp-controller="Forums" asp-action="Mine">Go to My Forums</a> }
