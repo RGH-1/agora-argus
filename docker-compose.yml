@@ -57,6 +57,60 @@ services:
       retries: 10
       start_period: 45s
 
+  agora:
+    build:
+      context: .
+      dockerfile: src/Agora.Web/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__AgoraDb: "Server=sqlserver,1433;Database=AgoraDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      Argus__ClientId: agora
+      Argus__RabbitMq__Host: rabbitmq
+      Argus__RabbitMq__Port: "5672"
+      Argus__RabbitMq__VirtualHost: /
+      Argus__RabbitMq__Username: ${RABBITMQ_USER}
+      Argus__RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      DevelopmentSeed__AdminPassword: ${AGORA_ADMIN_PASSWORD:-}
+      DevelopmentSeed__ModeratorPassword: ${AGORA_MODERATOR_PASSWORD:-}
+      DevelopmentSeed__MemberPassword: ${AGORA_MEMBER_PASSWORD:-}
+      Llm__ApiKey: ${LLM_API_KEY:-}
+    ports:
+      - "127.0.0.1:5001:8080"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - agora-net
+
+  argus:
+    build:
+      context: .
+      dockerfile: src/Argus.Web/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__ArgusDb: "Server=sqlserver,1433;Database=ArgusDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__VirtualHost: /
+      RabbitMq__Username: ${RABBITMQ_USER}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD}
+      IdentitySeed__AdminPassword: ${ARGUS_ADMIN_PASSWORD:-}
+      IdentitySeed__OperatorPassword: ${ARGUS_OPERATOR_PASSWORD:-}
+      Llm__ApiKey: ${LLM_API_KEY:-}
+    ports:
+      - "127.0.0.1:5002:8080"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - argus-net
+
 networks:
   agora-net:
   argus-net:
