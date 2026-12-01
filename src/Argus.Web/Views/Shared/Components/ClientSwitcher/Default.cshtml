@@ -1,13 +1,18 @@
 ﻿@model Argus.Web.Models.ClientApps.ClientSwitcherViewModel
 
-@* Every per-client page (dashboard, incidents, errors) shows the client chosen here. *@
-<form asp-controller="ClientApps" asp-action="Select" method="post" class="d-flex align-items-center me-3">
+<form asp-controller="ClientApps" asp-action="Select" method="post" class="client-switcher d-flex align-items-center">
     <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-    <select name="clientId" class="form-select form-select-sm" aria-label="Client" onchange="this.form.submit()">
-        @foreach (var client in Model.Clients)
+    <div class="client-switcher-select">
+        @if (Model.Selected is { } selected)
         {
-            <option value="@client.ClientId" selected="@(client.Id == Model.Selected?.Id)">@client.Name</option>
+            <span class="lamp @selected.Health.ToString().ToLowerInvariant()" aria-hidden="true"></span>
         }
-    </select>
+        <select name="clientId" class="form-select form-select-sm" aria-label="Client" onchange="this.form.submit()">
+            @foreach (var client in Model.Clients)
+            {
+                <option value="@client.ClientId" selected="@(client.Id == Model.Selected?.Id)">@client.Health · @client.Name (@client.ClientId)</option>
+            }
+        </select>
+    </div>
     <noscript><button class="btn btn-sm btn-outline-secondary ms-1">Switch</button></noscript>
 </form>

@@ -12,11 +12,14 @@
 }
 
 @* No exception details here: they stay in the log (and on the developer page in Development). *@
-<h1 class="h3">@title</h1>
-<p>@text</p>
-<a asp-controller="Home" asp-action="Index">Back to the status board</a>
+<section class="panel empty-state">
+    <i class="bi bi-exclamation-octagon" aria-hidden="true"></i>
+    <h1 class="mb-0">@title</h1>
+    <p class="text-muted mb-2">@text</p>
+    <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">Back to the status board</a>
 
-@if (Model.ShowRequestId)
-{
-    <p class="small text-muted mt-4">Request ID for the log: <code>@Model.RequestId</code></p>
-}
+    @if (Model.ShowRequestId)
+    {
+        <p class="small text-muted mt-2 mb-0">Request ID for the log: <code>@Model.RequestId</code></p>
+    }
+</section>

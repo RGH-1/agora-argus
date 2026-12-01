@@ -18,7 +18,10 @@
 
 @if (Model.Count == 0)
 {
-    <p class="text-muted">No client apps are assigned to you yet. An Admin can assign them on the Operators page.</p>
+    <div class="panel empty-state">
+        <i class="bi bi-grid-1x2" aria-hidden="true"></i>
+        <p class="mb-0">No client apps are assigned to you yet. An Admin can assign them on the Operators page.</p>
+    </div>
 }
 
 <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
@@ -27,7 +30,7 @@
         var client = card.Client;
         var latest = card.Latest;
         <div class="col">
-            <div class="card h-100">
+            <div class="card h-100" data-client="@client.ClientId">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span>
                         <strong>@client.Name</strong> <small class="text-muted">@client.ClientId</small>

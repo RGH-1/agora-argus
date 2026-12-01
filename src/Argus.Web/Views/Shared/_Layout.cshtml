@@ -1,4 +1,15 @@
-﻿<!DOCTYPE html>
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var action = ViewContext.RouteData.Values["action"] as string;
+    var authenticated = User.Identity?.IsAuthenticated == true;
+    var isBoard = controller == "Home" && action == "Index";
+    var isPrivacy = controller == "Home" && action == "Privacy";
+    var showClientSwitcher = controller is "Dashboard" or "Incidents" or "Errors" or "Metrics" or "Insights";
+
+    string RailItem(bool current) => current ? "rail-item rail-item-active" : "rail-item";
+    string? CurrentPage(bool current) => current ? "page" : null;
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -6,78 +17,124 @@
     <title>@ViewData["Title"] - Argus</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Argus.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Argus</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    @if (User.Identity?.IsAuthenticated == true)
+    <a class="visually-hidden-focusable skip-link" href="#main-content">Skip to content</a>
+    @if (authenticated)
+    {
+        <div class="offcanvas-lg offcanvas-start rail" tabindex="-1" id="argus-navigation" aria-labelledby="argus-brand">
+            <div class="offcanvas-body rail-body">
+                <div class="rail-header">
+                    <a id="argus-brand" class="brand" asp-area="" asp-controller="Home" asp-action="Index">
+                        <span class="brand-eye" aria-hidden="true"></span>Argus
+                    </a>
+                    <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas"
+                            data-bs-target="#argus-navigation" aria-label="Close navigation"></button>
+                </div>
+                <nav aria-label="Main navigation">
+                    <div class="rail-group">
+                        <div class="rail-label">Monitor</div>
+                        <a class="@RailItem(isBoard)" aria-current="@CurrentPage(isBoard)" asp-area="" asp-controller="Home" asp-action="Index">
+                            <i class="bi bi-grid-1x2" aria-hidden="true"></i>Status board
+                        </a>
+                        <a class="@RailItem(controller == "Incidents")" aria-current="@CurrentPage(controller == "Incidents")" asp-area="" asp-controller="Incidents" asp-action="Index">
+                            <i class="bi bi-exclamation-octagon" aria-hidden="true"></i>Incidents
+                        </a>
+                        <a class="@RailItem(controller == "Errors")" aria-current="@CurrentPage(controller == "Errors")" asp-area="" asp-controller="Errors" asp-action="Index">
+                            <i class="bi bi-bug" aria-hidden="true"></i>Errors
+                        </a>
+                    </div>
+                    <div class="rail-group">
+                        <div class="rail-label">Analyze</div>
+                        <a class="@RailItem(controller == "Dashboard")" aria-current="@CurrentPage(controller == "Dashboard")" asp-area="" asp-controller="Dashboard" asp-action="Index">
+                            <i class="bi bi-speedometer2" aria-hidden="true"></i>Dashboard
+                        </a>
+                        <a class="@RailItem(controller == "Metrics")" aria-current="@CurrentPage(controller == "Metrics")" asp-area="" asp-controller="Metrics" asp-action="Index">
+                            <i class="bi bi-bar-chart-line" aria-hidden="true"></i>Metrics
+                        </a>
+                        <a class="@RailItem(controller == "Insights")" aria-current="@CurrentPage(controller == "Insights")" asp-area="" asp-controller="Insights" asp-action="Index">
+                            <i class="bi bi-stars" aria-hidden="true"></i>Insights
+                        </a>
+                    </div>
+                    @if (User.IsInRole(Argus.Web.Data.ArgusRoles.Admin))
                     {
-                        <ul class="navbar-nav flex-grow-1">
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Status Board</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Metrics" asp-action="Index">Metrics</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Insights" asp-action="Index">Insights</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Incidents" asp-action="Index">Incidents</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Errors" asp-action="Index">Errors</a>
-                            </li>
-                            @if (User.IsInRole(Argus.Web.Data.ArgusRoles.Admin))
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-controller="ClientApps" asp-action="Index">Client apps</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-controller="Operators" asp-action="Index">Operators</a>
-                                </li>
-                            }
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                            </li>
-                        </ul>
-                        @await Component.InvokeAsync("ClientSwitcher")
-                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-flex align-items-center gap-2">
-                            <span class="small text-muted">@User.Identity.Name</span>
-                            <button class="btn btn-sm btn-outline-secondary">Log out</button>
-                        </form>
+                        <div class="rail-group">
+                            <div class="rail-label">Manage</div>
+                            <a class="@RailItem(controller == "ClientApps")" aria-current="@CurrentPage(controller == "ClientApps")" asp-area="" asp-controller="ClientApps" asp-action="Index">
+                                <i class="bi bi-boxes" aria-hidden="true"></i>Client apps
+                            </a>
+                            <a class="@RailItem(controller == "Operators")" aria-current="@CurrentPage(controller == "Operators")" asp-area="" asp-controller="Operators" asp-action="Index">
+                                <i class="bi bi-people" aria-hidden="true"></i>Operators
+                            </a>
+                        </div>
                     }
+                </nav>
+                <div class="rail-account">
+                    <div class="rail-name">@User.Identity?.Name</div>
+                    @if (User.IsInRole(Argus.Web.Data.ArgusRoles.Admin))
+                    {
+                        <div class="rail-role">Admin</div>
+                    }
+                    else if (User.IsInRole(Argus.Web.Data.ArgusRoles.Operator))
+                    {
+                        <div class="rail-role">Operator</div>
+                    }
+                    <div class="rail-account-actions">
+                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                            <button class="rail-account-link">Log out</button>
+                        </form>
+                        <a class="rail-account-link" aria-current="@CurrentPage(isPrivacy)" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                    </div>
                 </div>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+        </div>
+    }
+
+    <div class="@(authenticated ? "work work-with-rail" : "work")">
+        @if (authenticated)
+        {
+            <header class="context-bar">
+                <button class="btn btn-outline-secondary context-menu d-lg-none" type="button" data-bs-toggle="offcanvas"
+                        data-bs-target="#argus-navigation" aria-controls="argus-navigation" aria-label="Open navigation">
+                    <i class="bi bi-list" aria-hidden="true"></i>
+                </button>
+                @if (showClientSwitcher)
+                {
+                    @await Component.InvokeAsync("ClientSwitcher")
+                }
+                else if (isBoard)
+                {
+                    <span class="label">All client apps</span>
+                }
+            </header>
+        }
+        else
+        {
+            <header class="context-bar">
+                <a class="brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="brand-eye" aria-hidden="true"></span>Argus
+                </a>
+            </header>
+        }
+
+        <main class="work-page" id="main-content" tabindex="-1">
             @RenderBody()
         </main>
+
+        @if (!authenticated)
+        {
+            <footer class="work-footer">
+                <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            </footer>
+        }
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Argus.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
-    @if (User.Identity?.IsAuthenticated == true)
+    @if (authenticated)
     {
         @* Incident alerts from site.js appear here, on every page (AA-40). The hub requires login, so only then. *@
-        <div id="alerts" class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite"></div>
+        <div id="alerts" class="toast-container position-fixed bottom-0 end-0" aria-live="polite"></div>
         <script src="~/lib/microsoft-signalr/signalr.min.js"></script>
     }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
