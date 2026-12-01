@@ -1,58 +1,75 @@
-﻿@model IReadOnlyList<Argus.Web.Data.Entities.ClientApp>
+@model IReadOnlyList<Argus.Web.Data.Entities.ClientApp>
 @{
     ViewData["Title"] = "Client apps";
 }
 
-<div class="d-flex align-items-center gap-3 mb-3">
-    <h1 class="h3 mb-0">Client apps</h1>
-    <a asp-action="Create" class="btn btn-sm btn-primary">New client app</a>
-</div>
+<header class="monitor-heading">
+    <div class="label">Manage</div>
+    <h1>Client apps</h1>
+</header>
 
 @if (TempData["Message"] is string message)
 {
     <div class="alert alert-success py-2" role="status">@message</div>
 }
 
-<div class="table-responsive table-panel" role="region" aria-label="Client apps" tabindex="0">
-<table class="table table-sm align-middle">
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Client ID</th>
-            <th>Status</th>
-            <th>Health</th>
-            <th class="text-end">Heartbeat timeout</th>
-            <th class="text-end">Slow database</th>
-            <th class="text-end">Max error rate</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var client in Model)
-        {
-            <tr>
-                <td>@client.Name</td>
-                <td><code>@client.ClientId</code></td>
-                <td>
-                    @if (client.IsSuspended)
-                    {
-                        <span class="badge text-bg-dark">Suspended</span>
-                    }
-                    else
-                    {
-                        <span class="badge text-bg-light border">Active</span>
-                    }
-                </td>
-                <td>@client.Health</td>
-                <td class="text-end">@client.HeartbeatTimeoutSec s</td>
-                <td class="text-end">@client.SlowDbMs ms</td>
-                <td class="text-end">@client.MaxErrorRatePercent %</td>
-                <td class="text-end text-nowrap">
-                    <a asp-action="Edit" asp-route-id="@client.ClientId">Edit</a> ·
-                    <a asp-action="Delete" asp-route-id="@client.ClientId" class="text-danger">Delete</a>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
-</div>
+@if (Model.Count == 0)
+{
+    <div class="panel empty-state">
+        <i class="bi bi-boxes" aria-hidden="true"></i>
+        <p class="mb-0">No client apps yet. Use New client app to register one.</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive table-panel monitor-table" role="region" aria-label="Client apps" tabindex="0">
+        <table class="table table-sm align-middle client-apps-table">
+            <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Client ID</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Health</th>
+                    <th scope="col" class="text-end">Heartbeat timeout</th>
+                    <th scope="col" class="text-end">Slow database</th>
+                    <th scope="col" class="text-end">Max error rate</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var client in Model)
+                {
+                    var health = client.Health.ToString().ToLowerInvariant();
+                    <tr>
+                        <td>@client.Name</td>
+                        <td class="data">@client.ClientId</td>
+                        <td>
+                            @if (client.IsSuspended)
+                            {
+                                <span class="tag"><i class="bi bi-pause-circle" aria-hidden="true"></i>Suspended</span>
+                            }
+                            else
+                            {
+                                <span class="tag">Active</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="pill @health"><span class="lamp @health" aria-hidden="true"></span>@client.Health</span>
+                        </td>
+                        <td class="data text-end">@client.HeartbeatTimeoutSec s</td>
+                        <td class="data text-end">@client.SlowDbMs ms</td>
+                        <td class="data text-end">@client.MaxErrorRatePercent %</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@client.ClientId" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@client.ClientId" class="btn btn-sm btn-outline-danger">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section ContextActions {
+    <a asp-action="Create" class="btn btn-sm btn-primary">New client app</a>
+}

@@ -1072,3 +1072,53 @@ a {
   align-items: center;
   gap: var(--space-sm);
 }
+
+/* Manage and Privacy */
+.manage-form,
+.privacy-panel {
+  max-width: 40rem;
+  overflow-wrap: anywhere;
+}
+
+.privacy-panel {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.privacy-panel p {
+  margin-bottom: 0;
+}
+
+.client-apps-table {
+  min-width: 51rem;
+}
+
+.operators-table {
+  min-width: 40rem;
+}
+
+.client-apps-table td,
+.operators-table td {
+  overflow-wrap: anywhere;
+}
+
+.assignment-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  max-width: 100%;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--label-size);
+  cursor: pointer;
+}
+
+.assignment-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.assignment-option input {
+  flex: none;
+}
