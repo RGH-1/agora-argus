@@ -100,9 +100,9 @@ Maintenance updates are processed in a serializable database transaction with th
 The Argus sender currently logs and drops an outbound notification when RabbitMQ is unavailable (there is no Argus outbound outbox). Consequently Agora reliably retains messages it successfully consumes, but cannot recover an event that Argus did not successfully publish. Test end-to-end by using Argus's Start/End maintenance controls for the `agora` client, then verify the banner, a blocked forum POST, the live OFF transition, and the Argus panel as a Moderator.
 
 
-## Docker Infrastructure (AA-4)
+## Docker Compose local demonstration (AA-51)
 
-The project uses Docker Compose to run RabbitMQ and SQL Server 2022.
+The project uses Docker Compose to build and run Agora, Argus, RabbitMQ, and SQL Server 2022.
 
 ### Prerequisites
 - Docker Desktop with Linux containers enabled
@@ -119,16 +119,17 @@ The project uses Docker Compose to run RabbitMQ and SQL Server 2022.
 2. Configure `RABBITMQ_USER`, `RABBITMQ_PASSWORD`,
    and `MSSQL_SA_PASSWORD` in `.env`.
 
-3. Start the infrastructure:
+3. Replace the sample local passwords in `.env`, then build and start the complete platform:
 
    ```powershell
-   docker compose up -d rabbitmq sqlserver
+   docker compose up -d --build
    ```
 
-4. Verify that both containers are healthy:
+4. Verify containers and inspect startup logs:
 
    ```powershell
    docker compose ps
+   docker compose logs --tail=100 agora argus
    ```
 
 ### Service Connections
@@ -138,6 +139,8 @@ The project uses Docker Compose to run RabbitMQ and SQL Server 2022.
 | RabbitMQ AMQP | localhost:5672 |
 | RabbitMQ Management UI | http://localhost:15672 |
 | SQL Server | tcp:127.0.0.1,1433 |
+| Agora | http://localhost:5001 |
+| Argus | http://localhost:5002 |
 
 RabbitMQ Management uses the credentials from `.env`.
 
@@ -149,6 +152,14 @@ For local development, enable Trust Server Certificate.
 
 RabbitMQ and SQL Server use named Docker volumes
 to preserve their data between container restarts.
+
+Restart only the web applications with:
+
+```powershell
+docker compose restart agora argus
+```
+
+Agora and Argus are connected to separate Docker bridge networks, while RabbitMQ and SQL Server are connected to both. Application messaging uses RabbitMQ. These networks are not intended to enforce strict network isolation. The original DemoClient component is intentionally excluded by team decision.
 
 ### Stopping Services
 
