@@ -2,14 +2,23 @@
     if (!window.signalR || !document.body.dataset.authenticated) return;
     const container = document.getElementById('notification-toasts');
     const show = notification => {
+        const kind = notification.type.includes('Approved') ? 'success' : notification.type.includes('Rejected') || notification.type.includes('Removed') || notification.type.includes('Banned') ? 'danger' : 'warning';
+        const icon = kind === 'success' ? 'bi-check-circle-fill' : kind === 'danger' ? 'bi-exclamation-octagon-fill' : 'bi-info-circle-fill';
+        const title = notification.type
+            .replace(/([a-z])([A-Z])/g, '$1 $2')
+            .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2');
         const toast = document.createElement('div');
-        toast.className = 'toast align-items-center border-0 text-bg-' + (notification.type.includes('Approved') ? 'success' : notification.type.includes('Rejected') || notification.type.includes('Removed') || notification.type.includes('Banned') ? 'danger' : 'warning');
+        toast.className = 'toast agora-toast agora-toast--' + kind;
         toast.setAttribute('role', 'status');
-        const body = document.createElement('div'); body.className = 'd-flex';
-        const text = document.createElement(notification.url ? 'a' : 'div'); text.className = 'toast-body text-white'; text.textContent = notification.message;
-        if (notification.url) { text.href = notification.url; text.classList.add('text-white'); }
-        const close = document.createElement('button'); close.type = 'button'; close.className = 'btn-close btn-close-white me-2 m-auto'; close.dataset.bsDismiss = 'toast'; close.ariaLabel = 'Close';
-        body.append(text, close); toast.append(body); container.append(toast); new bootstrap.Toast(toast, { delay: 7000 }).show();
+        const body = document.createElement('div'); body.className = 'agora-toast__body';
+        const statusIcon = document.createElement('i'); statusIcon.className = 'bi ' + icon + ' agora-toast__icon'; statusIcon.setAttribute('aria-hidden', 'true');
+        const text = document.createElement(notification.url ? 'a' : 'div'); text.className = 'agora-toast__content';
+        const heading = document.createElement('span'); heading.className = 'agora-toast__title'; heading.textContent = title;
+        const message = document.createElement('span'); message.className = 'agora-toast__message'; message.textContent = notification.message;
+        text.append(heading, message);
+        if (notification.url) text.href = notification.url;
+        const close = document.createElement('button'); close.type = 'button'; close.className = 'btn-close'; close.dataset.bsDismiss = 'toast'; close.ariaLabel = 'Close';
+        body.append(statusIcon, text, close); toast.append(body); container.append(toast); new bootstrap.Toast(toast, { delay: 7000 }).show();
         toast.addEventListener('hidden.bs.toast', () => toast.remove());
     };
     let refreshSequence = 0;
