@@ -1,15 +1,14 @@
-﻿@using Argus.Contracts
+@using Argus.Contracts
 @model IReadOnlyList<Argus.Web.Models.Status.ClientStatusViewModel>
-@* The cards of the status board. Home/Board returns only this, so the page can reload its cards live (AA-40). *@
+@* Home/Board returns this partial so the cards and their counts update together (AA-40). *@
 @{
-    // Green / yellow / red / gray (§4.2). Unknown means Argus hasn't heard from the client yet.
-    string BadgeClass(HealthStatus health) => health switch
+    int HealthPriority(HealthStatus health) => health switch
     {
-        HealthStatus.Healthy => "text-bg-success",
-        HealthStatus.Degraded => "text-bg-warning",
-        HealthStatus.Down => "text-bg-danger",
-        HealthStatus.Stopped => "text-bg-secondary",
-        _ => "text-bg-light border",
+        HealthStatus.Down => 0,
+        HealthStatus.Degraded => 1,
+        HealthStatus.Stopped => 2,
+        HealthStatus.Unknown => 3,
+        _ => 4,
     };
 
     string Show(IReadOnlyDictionary<string, decimal> latest, string name, string unit = "") =>
@@ -22,65 +21,95 @@
         <i class="bi bi-grid-1x2" aria-hidden="true"></i>
         <p class="mb-0">No client apps are assigned to you yet. An Admin can assign them on the Operators page.</p>
     </div>
+    return;
 }
 
+@{
+    var notHealthy = Model.Count(card => card.Client.Health != HealthStatus.Healthy);
+    var withOpenIncident = Model.Count(card => card.OpenIncident is not null);
+}
+
+<dl class="board-summary mb-4">
+    <div class="panel">
+        <dt class="label">Client apps</dt>
+        <dd class="metric">@Model.Count</dd>
+    </div>
+    <div class="panel">
+        <dt class="label">Not healthy</dt>
+        <dd class="metric @(notHealthy > 0 ? "text-danger" : null)">@notHealthy</dd>
+    </div>
+    <div class="panel">
+        <dt class="label">Clients with open incidents</dt>
+        <dd class="metric">@withOpenIncident</dd>
+    </div>
+</dl>
+
 <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
-    @foreach (var card in Model)
+    @foreach (var card in Model.OrderBy(card => HealthPriority(card.Client.Health)))
     {
         var client = card.Client;
         var latest = card.Latest;
+        var health = client.Health.ToString().ToLowerInvariant();
         <div class="col">
-            <div class="card h-100" data-client="@client.ClientId">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>
-                        <strong>@client.Name</strong> <small class="text-muted">@client.ClientId</small>
-                        @if (client.IsSuspended)
-                        {
-                            <span class="badge text-bg-dark ms-1">Suspended</span>
-                        }
-                        @if (client.InMaintenance)
-                        {
-                            <span class="badge text-bg-warning ms-1">Maintenance</span>
-                        }
-                    </span>
-                    <span class="badge fs-6 @BadgeClass(client.Health)">@client.Health</span>
-                </div>
-                <div class="card-body">
-                    <dl class="row mb-0 small">
-                        <dt class="col-6">Last heartbeat</dt>
-                        <dd class="col-6">
+            <article class="board-card @health" data-client="@client.ClientId">
+                <header class="board-card-header">
+                    <div class="board-card-title">
+                        <span class="lamp @health" aria-hidden="true"></span>
+                        <div>
+                            <h2 class="section-title mb-0">@client.Name</h2>
+                            <div class="data text-muted">@client.ClientId</div>
+                        </div>
+                        <span class="pill @health">@client.Health</span>
+                    </div>
+                    @if (client.IsSuspended || client.InMaintenance)
+                    {
+                        <div class="board-card-tags">
+                            @if (client.IsSuspended)
+                            {
+                                <span class="tag"><i class="bi bi-pause-circle" aria-hidden="true"></i>Suspended</span>
+                            }
+                            @if (client.InMaintenance)
+                            {
+                                <span class="tag"><i class="bi bi-cone-striped" aria-hidden="true"></i>Maintenance</span>
+                            }
+                        </div>
+                    }
+                </header>
+
+                <div class="board-card-body">
+                    <dl class="board-readings">
+                        <dt class="label">Last heartbeat</dt>
+                        <dd class="data">
                             @if (client.LastHeartbeatAtUtc is { } last)
                             {
-                                @($"{last:HH:mm:ss} UTC")
-                                <span class="text-muted">(@((int)(DateTime.UtcNow - last).TotalSeconds) s ago)</span>
+                                @last.ToString("HH:mm:ss")
+                                <span class="label">(@((int)(DateTime.UtcNow - last).TotalSeconds) s ago)</span>
                             }
                             else
                             {
-                                <span class="text-muted">never</span>
+                                <span class="label">Never</span>
                             }
                         </dd>
                         @if (client.InMaintenance)
                         {
-                            <dt class="col-6">Maintenance</dt>
-                            <dd class="col-6">@(client.MaintenanceMessage ?? "on")</dd>
+                            <dt class="label">Maintenance</dt>
+                            <dd class="small">@(client.MaintenanceMessage ?? "on")</dd>
                         }
 
-                        <dt class="col-6">Version</dt>
-                        <dd class="col-6">@(client.Version ?? "—")</dd>
+                        <dt class="label">Version</dt>
+                        <dd class="data">@(client.Version ?? "—")</dd>
 
-                        <dt class="col-6">Database</dt>
-                        <dd class="col-6">
+                        <dt class="label">Database</dt>
+                        <dd class="data">
                             @switch (latest.GetValueOrDefault("sys.db_healthy", -1))
                             {
                                 case 1:
                                     <span class="text-success">OK</span>
                                     break;
                                 case 0:
-
                                     <span class="text-danger">Failing</span>
                                     break;
                                 default:
-
                                     <span class="text-muted">—</span>
                                     break;
                             }
@@ -90,32 +119,41 @@
                             }
                         </dd>
 
-                        <dt class="col-6">Memory</dt>
-                        <dd class="col-6">@Show(latest, "sys.memory_mb", "MB")</dd>
+                        <dt class="label">Memory</dt>
+                        <dd class="data">@Show(latest, "sys.memory_mb", "MB")</dd>
 
-                        @* Requests, errors and the average cover only the interval since the previous heartbeat. *@
-                        <dt class="col-6">Requests / errors</dt>
-                        <dd class="col-6">@Show(latest, "sys.requests") / @Show(latest, "sys.errors")</dd>
+                        <dt class="label">Uptime</dt>
+                        <dd class="data">@Show(latest, "sys.uptime_sec", "s")</dd>
 
-                        <dt class="col-6">Avg response</dt>
-                        <dd class="col-6">@Show(latest, "sys.avg_response_ms", "ms")</dd>
+                        @* These readings cover only the interval since the previous heartbeat. *@
+                        <dt class="label">Requests</dt>
+                        <dd class="data">@Show(latest, "sys.requests")</dd>
+
+                        <dt class="label">Errors</dt>
+                        <dd class="data">@Show(latest, "sys.errors")</dd>
+
+                        <dt class="label">Avg response</dt>
+                        <dd class="data">@Show(latest, "sys.avg_response_ms", "ms")</dd>
                     </dl>
 
                     @if (card.OpenIncident is { } incident)
                     {
-                        <a asp-controller="Incidents" asp-action="Details" asp-route-id="@incident.Id"
-                           class="alert alert-danger d-block small mt-3 mb-0 py-2 text-decoration-none">
-                            Open incident since @incident.OpenedAtUtc.ToString("HH:mm:ss") UTC: @incident.Reason
+                        <a asp-controller="Incidents" asp-action="Details" asp-route-id="@incident.Id" class="board-incident">
+                            <span class="label">Incident</span>
+                            <partial name="~/Views/Incidents/_IncidentStatusBadge.cshtml" model="incident.Status" />
+                            <span class="data">@incident.OpenedAtUtc.ToString("HH:mm:ss")</span>
+                            <span class="board-incident-reason">@incident.Reason</span>
                         </a>
                     }
                 </div>
-                <div class="card-footer small d-flex justify-content-between align-items-center gap-2">
-                    <span class="d-flex gap-2">
+
+                <footer class="board-card-footer">
+                    <div class="board-card-links">
                         <a asp-controller="Dashboard" asp-action="Index" asp-route-clientId="@client.ClientId">Dashboard</a>
                         <a asp-controller="Incidents" asp-action="Index" asp-route-clientId="@client.ClientId">Incidents</a>
                         <a asp-controller="Errors" asp-action="Index" asp-route-clientId="@client.ClientId">Errors</a>
-                    </span>
-                    <form asp-controller="ClientApps" asp-action="Maintenance" method="post" class="d-flex gap-1">
+                    </div>
+                    <form asp-controller="ClientApps" asp-action="Maintenance" method="post" class="board-maintenance">
                         <input type="hidden" name="clientId" value="@client.ClientId" />
                         <input type="hidden" name="enabled" value="@(client.InMaintenance ? "false" : "true")" />
                         @if (!client.InMaintenance)
@@ -123,12 +161,12 @@
                             <input name="message" maxlength="200" class="form-control form-control-sm"
                                    placeholder="Message (optional)" aria-label="Maintenance message for @client.Name" />
                         }
-                        <button class="btn btn-sm text-nowrap @(client.InMaintenance ? "btn-outline-secondary" : "btn-outline-warning")">
+                        <button class="btn btn-sm btn-outline-secondary">
                             @(client.InMaintenance ? "End maintenance" : "Start maintenance")
                         </button>
                     </form>
-                </div>
-            </div>
+                </footer>
+            </article>
         </div>
     }
 </div>

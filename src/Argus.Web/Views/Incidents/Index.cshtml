@@ -1,38 +1,59 @@
-﻿@using Argus.Web.Data.Entities
+@using Argus.Web.Data.Entities
 @model IReadOnlyList<Incident>
 @{
     var client = (ClientApp)ViewData["Client"]!;
     ViewData["Title"] = $"Incidents - {client.Name}";
+    var open = Model.Count(incident => incident.Status == IncidentStatus.Open);
+    var acknowledged = Model.Count(incident => incident.Status == IncidentStatus.Acknowledged);
 }
 
-<h1 class="h3 mb-3">Incidents <small class="text-muted">@client.Name</small></h1>
-
+<header class="monitor-heading">
+    <div class="label">Monitor</div>
+    <h1>Incidents</h1>
+    <partial name="_ClientIdentity" model="client" />
+</header>
 
 @if (Model.Count == 0)
 {
-    <p class="text-muted">No incidents. @client.Name has been healthy (or stopped on purpose).</p>
+    <div class="panel empty-state">
+        <i class="bi bi-exclamation-octagon" aria-hidden="true"></i>
+        <p class="mb-0">No incidents. @client.Name has been healthy (or stopped on purpose).</p>
+    </div>
 }
 else
 {
-    <div class="table-responsive table-panel" role="region" aria-label="Incidents" tabindex="0">
-    <table class="table table-sm align-middle">
-        <thead>
-            <tr><th>Status</th><th>Client</th><th>Cause</th><th>Reason</th><th>Opened (UTC)</th><th>Resolved (UTC)</th><th></th></tr>
-        </thead>
-        <tbody>
-            @foreach (var incident in Model)
-            {
+    <div class="monitor-counts" role="group" aria-label="Unresolved incidents">
+        <span class="pill down"><span class="data">@open</span> Open</span>
+        <span class="pill degraded"><span class="data">@acknowledged</span> Acknowledged</span>
+    </div>
+
+    <div class="table-responsive table-panel monitor-table" role="region" aria-label="Incidents" tabindex="0">
+        <table class="table table-sm align-middle incidents-table">
+            <thead>
                 <tr>
-                    <td><partial name="_IncidentStatusBadge" model="incident.Status" /></td>
-                    <td>@incident.ClientApp.Name</td>
-                    <td>@incident.Cause</td>
-                    <td>@incident.Reason</td>
-                    <td>@incident.OpenedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
-                    <td>@(incident.ResolvedAtUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</td>
-                    <td><a asp-action="Details" asp-route-id="@incident.Id">Details</a></td>
+                    <th scope="col">Status</th>
+                    <th scope="col">Client</th>
+                    <th scope="col">Cause</th>
+                    <th scope="col">Reason</th>
+                    <th scope="col">Opened (UTC)</th>
+                    <th scope="col">Resolved (UTC)</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var incident in Model)
+                {
+                    <tr class="incident-row">
+                        <td><partial name="_IncidentStatusBadge" model="incident.Status" /></td>
+                        <td><partial name="_ClientIdentity" model="incident.ClientApp" /></td>
+                        <td>@incident.Cause</td>
+                        <td class="monitor-message">@incident.Reason</td>
+                        <td class="data text-nowrap">@incident.OpenedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td class="data text-nowrap">@(incident.ResolvedAtUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</td>
+                        <td><a asp-action="Details" asp-route-id="@incident.Id" class="incident-row-link" aria-label="Details for incident @incident.Id">Details</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
 }

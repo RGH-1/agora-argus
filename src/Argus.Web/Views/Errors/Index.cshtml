@@ -1,35 +1,48 @@
-﻿@model Argus.Web.Models.Errors.ErrorLogViewModel
+@model Argus.Web.Models.Errors.ErrorLogViewModel
 @{
     ViewData["Title"] = $"Errors - {Model.Client.Name}";
 }
 
-<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-    <h1 class="h3 mb-0">Errors <small class="text-muted">@Model.Client.Name</small></h1>
-    <span class="small text-muted">The latest @Model.Limit, newest first. Times in UTC.</span>
-</div>
+<header class="monitor-heading">
+    <div class="label">Monitor</div>
+    <h1>Errors</h1>
+    <partial name="_ClientIdentity" model="Model.Client" />
+    @if (Model.Errors.Count > 0)
+    {
+        <p>Showing <strong class="data">@Model.Errors.Count</strong> errors, newest first. Up to @Model.Limit are shown.</p>
+    }
+</header>
 
 @if (Model.Errors.Count == 0)
 {
-    <p class="text-muted">@Model.Client.Name hasn't reported any errors.</p>
+    <div class="panel empty-state">
+        <i class="bi bi-bug" aria-hidden="true"></i>
+        <p class="mb-0">@Model.Client.Name hasn't reported any errors.</p>
+    </div>
 }
 else
 {
-    <div class="table-responsive table-panel" role="region" aria-label="Errors" tabindex="0">
-    <table class="table table-sm align-middle">
-        <thead>
-            <tr><th>Time (UTC)</th><th>Exception</th><th>Message</th><th>Path</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var error in Model.Errors)
-            {
+    <div class="table-responsive table-panel monitor-table" role="region" aria-label="Errors" tabindex="0">
+        <table class="table table-sm align-middle errors-table">
+            <thead>
                 <tr>
-                    <td class="text-nowrap">@error.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
-                    <td class="text-break" style="min-width: 14rem"><code>@error.ExceptionType</code></td>
-                    <td class="text-break">@error.Message</td>
-                    <td class="text-break" style="min-width: 8rem">@(error.Path ?? "—")</td>
+                    <th scope="col">Time (UTC)</th>
+                    <th scope="col">Exception</th>
+                    <th scope="col">Message</th>
+                    <th scope="col">Path</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var error in Model.Errors)
+                {
+                    <tr>
+                        <td class="data text-nowrap">@error.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td class="data error-type">@error.ExceptionType</td>
+                        <td class="monitor-message">@error.Message</td>
+                        <td class="data error-path">@(error.Path ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
 }

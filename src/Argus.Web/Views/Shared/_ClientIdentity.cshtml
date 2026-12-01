@@ -1,0 +1,12 @@
+@using Argus.Web.Data.Entities
+@model ClientApp
+@{
+    var health = Model.Health.ToString().ToLowerInvariant();
+}
+
+<span class="client-identity">
+    <span class="lamp @health" aria-hidden="true"></span>
+    <span class="client-identity-name">@Model.Name</span>
+    <span class="data text-muted">@Model.ClientId</span>
+    <span class="pill @health">@Model.Health</span>
+</span>

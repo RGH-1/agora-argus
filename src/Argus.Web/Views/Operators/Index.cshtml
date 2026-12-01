@@ -1,78 +1,95 @@
-﻿@using Argus.Web.Data
+@using Argus.Web.Data
 @model Argus.Web.Models.Operators.OperatorsViewModel
 @{
     ViewData["Title"] = "Operators";
 }
 
-<h1 class="h3 mb-3">Operators</h1>
+<header class="monitor-heading">
+    <div class="label">Manage</div>
+    <h1>Operators</h1>
+</header>
 
 @if (TempData["Message"] is string message)
 {
     <div class="alert alert-success py-2" role="status">@message</div>
 }
 
-<div class="table-responsive table-panel" role="region" aria-label="Operators" tabindex="0">
-<table class="table table-sm align-middle">
-    <thead>
-        <tr><th>Username</th><th>Role</th><th>Client apps</th><th></th></tr>
-    </thead>
-    <tbody>
-        @foreach (var account in Model.Accounts)
-        {
-            <tr>
-                <td>@account.UserName</td>
-                <td>@account.Role</td>
-                <td>
-                    @if (account.Role == ArgusRoles.Operator)
-                    {
-                        var assigned = Model.Assignments.GetValueOrDefault(account.Id) ?? [];
-                        <form asp-action="Clients" asp-route-id="@account.Id" method="post" class="d-flex flex-wrap align-items-center gap-2">
-                            @foreach (var client in Model.Clients)
+@if (Model.Accounts.Count == 0)
+{
+    <div class="panel empty-state">
+        <i class="bi bi-people" aria-hidden="true"></i>
+        <p class="mb-0">No staff accounts to show. Use New operator to add an operator.</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive table-panel monitor-table" role="region" aria-label="Operators" tabindex="0">
+        <table class="table table-sm align-middle operators-table">
+            <thead>
+                <tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Client apps</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var account in Model.Accounts)
+                {
+                    <tr>
+                        <td>@account.UserName</td>
+                        <td>@account.Role</td>
+                        <td>
+                            @if (account.Role == ArgusRoles.Operator)
                             {
-                                <label class="form-check-label small d-flex align-items-center gap-1">
-                                    <input type="checkbox" name="clientAppIds" value="@client.Id" class="form-check-input mt-0" checked="@assigned.Contains(client.Id)" />
-                                    @client.Name
-                                </label>
+                                var assigned = Model.Assignments.GetValueOrDefault(account.Id) ?? [];
+                                <form asp-action="Clients" asp-route-id="@account.Id" method="post" class="d-flex flex-wrap align-items-center gap-2">
+                                    @if (Model.Clients.Count == 0)
+                                    {
+                                        <span class="small text-muted">No client apps to assign.</span>
+                                    }
+                                    @foreach (var client in Model.Clients)
+                                    {
+                                        var health = client.Health.ToString().ToLowerInvariant();
+                                        <label class="assignment-option">
+                                            <input type="checkbox" name="clientAppIds" value="@client.Id" class="form-check-input mt-0" checked="@assigned.Contains(client.Id)" />
+                                            <span class="lamp @health" aria-hidden="true"></span>
+                                            <span>@client.Name <span class="label">(@client.Health)</span></span>
+                                        </label>
+                                    }
+                                    <button class="btn btn-sm btn-outline-secondary" aria-label="Save client apps for @account.UserName">Save</button>
+                                </form>
                             }
-                            <button class="btn btn-sm btn-outline-primary">Save</button>
-                        </form>
-                    }
-                    else
-                    {
-                        <span class="small text-muted">All (Admin)</span>
-                    }
-                </td>
-                <td class="text-end">
-                    @if (account.Role == ArgusRoles.Operator)
-                    {
-                        <form asp-action="Delete" asp-route-id="@account.Id" method="post"
-                              onsubmit="return confirm('Delete operator @account.UserName?');">
-                            <button class="btn btn-sm btn-outline-danger">Delete</button>
-                        </form>
-                    }
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
-</div>
+                            else
+                            {
+                                <span class="small text-muted">All client apps</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            @if (account.Role == ArgusRoles.Operator)
+                            {
+                                <form asp-action="Delete" asp-route-id="@account.Id" method="post"
+                                      onsubmit="return confirm('Delete operator @account.UserName?');">
+                                    <button class="btn btn-sm btn-outline-danger" aria-label="Delete operator @account.UserName">Delete</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
 
-<h2 class="h5 mt-4">New operator</h2>
-<form asp-action="Create" method="post" class="row g-2 align-items-start" style="max-width: 40rem">
-    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 col-12" role="alert"></div>
-    <div class="col-sm-5">
+<form asp-action="Create" method="post" class="panel manage-form mt-4">
+    <h2 class="section-title mb-3">New operator</h2>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+    <div class="mb-3">
         <label asp-for="NewOperator.UserName" class="form-label"></label>
         <input asp-for="NewOperator.UserName" class="form-control" autocomplete="off" />
         <span asp-validation-for="NewOperator.UserName" class="text-danger small"></span>
     </div>
-    <div class="col-sm-5">
+    <div class="mb-3">
         <label asp-for="NewOperator.Password" class="form-label"></label>
         <input asp-for="NewOperator.Password" class="form-control" autocomplete="new-password" />
         <span asp-validation-for="NewOperator.Password" class="text-danger small"></span>
     </div>
-    <div class="col-sm-2 d-flex align-items-end" style="padding-top: 2rem">
-        <button class="btn btn-primary w-100">Create</button>
-    </div>
+    <button class="btn btn-primary">Create operator</button>
 </form>
 
 @section Scripts {

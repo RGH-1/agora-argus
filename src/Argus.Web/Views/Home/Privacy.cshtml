@@ -1,6 +1,23 @@
 ﻿@{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Privacy";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<header class="monitor-heading">
+    <h1>Privacy</h1>
+    <p>What Argus uses to monitor client apps.</p>
+</header>
+
+<div class="panel privacy-panel">
+    <section aria-labelledby="monitoring-data">
+        <h2 id="monitoring-data" class="section-title">Monitoring data</h2>
+        <p>Argus stores health readings from client heartbeats, metrics, and error reports. Error reports can include an exception type, message, and request path. Argus also stores incidents and notes added by staff.</p>
+    </section>
+    <section aria-labelledby="data-access">
+        <h2 id="data-access" class="section-title">Access and cookies</h2>
+        <p>Admins can see all client apps. Operators can see the apps assigned to them. Argus uses cookies to keep staff signed in and remember the selected client app.</p>
+    </section>
+    <section aria-labelledby="insight-data">
+        <h2 id="insight-data" class="section-title">AI insights</h2>
+        <p>When staff generate insights, Argus sends a monitoring summary for the selected client to Google Gemini. The summary can include client and chart names, grouped metric labels, incident counts, and request and error totals.</p>
+    </section>
+</div>
