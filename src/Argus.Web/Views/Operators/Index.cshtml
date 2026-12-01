@@ -11,6 +11,7 @@
     <div class="alert alert-success py-2" role="status">@message</div>
 }
 
+<div class="table-responsive table-panel" role="region" aria-label="Operators" tabindex="0">
 <table class="table table-sm align-middle">
     <thead>
         <tr><th>Username</th><th>Role</th><th>Client apps</th><th></th></tr>
@@ -54,6 +55,7 @@
         }
     </tbody>
 </table>
+</div>
 
 <h2 class="h5 mt-4">New operator</h2>
 <form asp-action="Create" method="post" class="row g-2 align-items-start" style="max-width: 40rem">

@@ -15,6 +15,38 @@
       "files": [
         "signalr.min.js"
       ]
+    },
+    {
+      "provider": "unpkg",
+      "library": "bootstrap-icons@1.11.3",
+      "destination": "wwwroot/lib/bootstrap-icons/",
+      "files": [
+        "LICENSE",
+        "font/bootstrap-icons.min.css",
+        "font/fonts/bootstrap-icons.woff2",
+        "font/fonts/bootstrap-icons.woff"
+      ]
+    },
+    {
+      "provider": "unpkg",
+      "library": "@fontsource/ibm-plex-sans@5.2.8",
+      "destination": "wwwroot/fonts/ibm-plex-sans/",
+      "files": [
+        "LICENSE",
+        "files/ibm-plex-sans-latin-400-normal.woff2",
+        "files/ibm-plex-sans-latin-500-normal.woff2",
+        "files/ibm-plex-sans-latin-600-normal.woff2"
+      ]
+    },
+    {
+      "provider": "unpkg",
+      "library": "@fontsource/ibm-plex-mono@5.2.7",
+      "destination": "wwwroot/fonts/ibm-plex-mono/",
+      "files": [
+        "LICENSE",
+        "files/ibm-plex-mono-latin-400-normal.woff2",
+        "files/ibm-plex-mono-latin-500-normal.woff2"
+      ]
     }
   ]
 }
