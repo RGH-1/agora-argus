@@ -45,6 +45,23 @@ Run non-integration tests with:
 dotnet test --filter "Category!=Integration"
 ```
 
+### Isolated SQL Server integration checks
+
+Start Docker SQL Server first (RabbitMQ is not needed for these tests):
+
+```powershell
+docker compose up -d sqlserver
+```
+
+Set `AGORA_SQLSERVER_INTEGRATION_CONNECTION` in your shell to a **server-level** SQL Server connection string held outside source control. Its account must be allowed to create and drop temporary databases; the tests create and remove only uniquely named `AgoraIntegration_*` databases, never `AgoraDb`.
+
+```powershell
+$env:AGORA_SQLSERVER_INTEGRATION_CONNECTION = "Server=tcp:127.0.0.1,1433;User Id=sa;Password=<local-password>;TrustServerCertificate=True"
+dotnet test --filter "Category=Integration"
+```
+
+The variable is intentionally not stored in `appsettings*.json`, `.env.example`, or User Secrets. Without it, the SQL Server integration tests are reported as skipped. Run the full suite with `dotnet test`, or only the AA-46 checks with `dotnet test tests/Agora.Web.Tests/Agora.Web.Tests.csproj --filter "FullyQualifiedName~AgoraSqlServerMaintenanceIntegrationTests"`.
+
 ## Agora monitoring integration (AA-20)
 
 Agora uses the shared `Argus.Client` SDK to announce startup, emit heartbeats every 10 seconds, and collect HTTP request metrics. Heartbeats include a real SQL Server connectivity check for `AgoraDb`; RabbitMQ outages are handled by the SDK's reconnecting connection and non-throwing sender, so normal Agora requests continue to work while messages are temporarily unavailable.

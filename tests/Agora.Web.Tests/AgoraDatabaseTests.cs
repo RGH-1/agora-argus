@@ -116,6 +116,29 @@ public class AgoraDatabaseTests
     }
 
     [Fact]
+    public async Task Development_seeder_preserves_an_existing_rule_seed_marker_and_user_rules()
+    {
+        await using var fixture = await SqliteFixture.CreateAsync();
+        fixture.Context.Rules.Add(new Rule
+        {
+            Title = "Administrator-authored rule",
+            Content = "This pre-existing rule must not be replaced.",
+            DisplayOrder = 1,
+            CreatedAtUtc = DateTime.UtcNow,
+            UpdatedAtUtc = DateTime.UtcNow
+        });
+        fixture.Context.RuleSeedStates.Add(new RuleSeedState { InitialRulesSeededAtUtc = DateTime.UtcNow });
+        await fixture.Context.SaveChangesAsync();
+
+        await fixture.Services.GetRequiredService<DevelopmentDatabaseSeeder>().SeedAsync();
+
+        Assert.Single(await fixture.Context.RuleSeedStates.ToListAsync());
+        var rule = await fixture.Context.Rules.SingleAsync();
+        Assert.Equal("Administrator-authored rule", rule.Title);
+        Assert.Equal("This pre-existing rule must not be replaced.", rule.Content);
+    }
+
+    [Fact]
     public async Task Forum_service_creates_pending_forum_through_repository()
     {
         await using var fixture = await SqliteFixture.CreateAsync();
