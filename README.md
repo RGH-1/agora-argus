@@ -133,10 +133,19 @@ The project uses Docker Compose to build and run Agora, Argus, RabbitMQ, and SQL
    Copy-Item .env.example .env
    ```
 
-2. Configure `RABBITMQ_USER`, `RABBITMQ_PASSWORD`,
-   and `MSSQL_SA_PASSWORD` in `.env`.
+2. Open the untracked `.env` file and configure `RABBITMQ_USER`. Replace every password placeholder with a unique, strong password:
 
-3. Replace the sample local passwords in `.env`, then build and start the complete platform:
+   - `RABBITMQ_PASSWORD`
+   - `MSSQL_SA_PASSWORD`
+   - `AGORA_ADMIN_PASSWORD`
+   - `AGORA_MODERATOR_PASSWORD`
+   - `AGORA_MEMBER_PASSWORD`
+   - `ARGUS_ADMIN_PASSWORD`
+   - `ARGUS_OPERATOR_PASSWORD`
+
+   SQL Server requires a sufficiently complex SA password. Seeded Identity accounts must also satisfy the application's password policy. Do not reuse the published demonstration credentials.
+
+3. After configuring `.env`, build and start the complete platform:
 
    ```powershell
    docker compose up -d --build
