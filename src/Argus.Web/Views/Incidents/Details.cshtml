@@ -1,47 +1,57 @@
-﻿@using Argus.Web.Data.Entities
+@using Argus.Web.Data.Entities
 @model Incident
 @{
     ViewData["Title"] = $"Incident #{Model.Id}";
 }
 
-<p><a asp-action="Index" asp-route-clientId="@Model.ClientApp.ClientId">&larr; @Model.ClientApp.Name incidents</a></p>
+<header class="monitor-heading">
+    <div class="label">Monitor / Incidents</div>
+    <div class="monitor-title-row">
+        <h1 class="mb-0">Incident #@Model.Id</h1>
+        <partial name="_IncidentStatusBadge" model="Model.Status" />
+    </div>
+    <partial name="_ClientIdentity" model="Model.ClientApp" />
+    <a class="monitor-back" asp-action="Index" asp-route-clientId="@Model.ClientApp.ClientId">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> @Model.ClientApp.Name incidents
+    </a>
+</header>
 
-<h1 class="h3 mb-3">Incident #@Model.Id <partial name="_IncidentStatusBadge" model="Model.Status" /></h1>
+<div class="incident-detail">
+    <section class="panel" aria-labelledby="incident-details">
+        <h2 class="section-title mb-3" id="incident-details">Details</h2>
+        <dl class="incident-facts">
+            <dt class="label">Cause</dt>
+            <dd>@Model.Cause</dd>
 
-<dl class="row">
-    <dt class="col-sm-3">Client</dt>
-    <dd class="col-sm-9">@Model.ClientApp.Name <small class="text-muted">@Model.ClientApp.ClientId</small></dd>
+            <dt class="label">Reason</dt>
+            <dd>@Model.Reason</dd>
 
-    <dt class="col-sm-3">Cause</dt>
-    <dd class="col-sm-9">@Model.Cause</dd>
+            <dt class="label">Opened (UTC)</dt>
+            <dd class="data">@Model.OpenedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</dd>
 
-    <dt class="col-sm-3">Reason</dt>
-    <dd class="col-sm-9">@Model.Reason</dd>
+            <dt class="label">Resolved (UTC)</dt>
+            <dd class="data">@(Model.ResolvedAtUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</dd>
+        </dl>
 
-    <dt class="col-sm-3">Opened</dt>
-    <dd class="col-sm-9">@Model.OpenedAtUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</dd>
+        @if (Model.Status != IncidentStatus.Resolved)
+        {
+            <div class="incident-actions">
+                @if (Model.Status == IncidentStatus.Open)
+                {
+                    <form asp-action="Acknowledge" asp-route-id="@Model.Id" method="post">
+                        <button class="btn btn-primary">Acknowledge</button>
+                    </form>
+                }
+                <form asp-action="Resolve" asp-route-id="@Model.Id" method="post">
+                    <button class="btn @(Model.Status == IncidentStatus.Open ? "btn-outline-secondary" : "btn-primary")">Resolve</button>
+                </form>
+            </div>
+        }
+    </section>
 
-    <dt class="col-sm-3">Resolved</dt>
-    <dd class="col-sm-9">@(Model.ResolvedAtUtc is { } resolved ? $"{resolved:yyyy-MM-dd HH:mm:ss} UTC" : "—")</dd>
-</dl>
-
-<div class="d-flex gap-2 mb-4">
-    @if (Model.Status == IncidentStatus.Open)
-    {
-        <form asp-action="Acknowledge" asp-route-id="@Model.Id" method="post">
-            <button class="btn btn-warning">Acknowledge</button>
-        </form>
-    }
-    @if (Model.Status != IncidentStatus.Resolved)
-    {
-        <form asp-action="Resolve" asp-route-id="@Model.Id" method="post">
-            <button class="btn btn-success">Resolve</button>
-        </form>
-    }
+    <form asp-action="Notes" asp-route-id="@Model.Id" method="post" class="panel">
+        <h2 class="section-title mb-3"><label for="notes">Notes</label></h2>
+        <textarea id="notes" name="notes" class="form-control mb-3" rows="5" maxlength="2000">@Model.Notes</textarea>
+        <button class="btn @(Model.Status == IncidentStatus.Resolved ? "btn-primary" : "btn-outline-secondary")">Save notes</button>
+    </form>
 </div>
-
-<form asp-action="Notes" asp-route-id="@Model.Id" method="post">
-    <label for="notes" class="form-label fw-semibold">Notes</label>
-    <textarea id="notes" name="notes" class="form-control mb-2" rows="5" maxlength="2000">@Model.Notes</textarea>
-    <button class="btn btn-primary">Save notes</button>
-</form>
