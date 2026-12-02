@@ -6,6 +6,7 @@ namespace Agora.Web.Services;
 public sealed class RealtimeNotificationService(IHubContext<AgoraNotificationHub> hub, ILogger<RealtimeNotificationService> logger) : IRealtimeNotificationService
 {
     public Task PendingForumCreatedAsync(int forumId, string forumName) => SendModeratorsAsync(new("PendingForumCreated", $"New forum submission: {forumName}", "/Moderation/Forums"));
+    public Task ForumResubmittedAsync(int forumId, string forumName) => SendModeratorsAsync(new("ForumResubmitted", $"The forum \"{forumName}\" has been resubmitted and requires moderation review.", "/Moderation/Forums"));
     public Task ForumApprovedAsync(string ownerId, int forumId, string forumName) => SendUserAsync(ownerId, new("ForumApproved", $"Your forum '{forumName}' has been approved!", $"/Forums/Details/{forumId}"));
     public Task ForumRejectedAsync(string ownerId, int forumId, string forumName) => SendUserAsync(ownerId, new("ForumRejected", $"Your forum '{forumName}' was rejected. View the reason in My Forums.", "/Forums/Mine"));
     public Task PendingReportCreatedAsync(int reportId) => SendModeratorsAsync(new("PendingReportCreated", "A new report is waiting for review.", "/Moderation/Reports"));

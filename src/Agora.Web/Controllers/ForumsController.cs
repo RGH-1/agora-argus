@@ -85,11 +85,18 @@ public class ForumsController(IForumService forumService, IPostService postServi
             var previous = await forumService.GetOwnedByIdAsync(model.Id, userId);
             if (previous is null) return NotFound();
             var result = await forumService.UpdateDescriptionAsync(model.Id, model.Description, userId);
-            TempData["StatusMessage"] = result == ForumDescriptionUpdateResult.Unchanged
-                ? "No changes were made to your forum."
-                : previous.Status == ForumStatus.Approved || previous.Status == ForumStatus.Rejected
-                    ? "Your forum was resubmitted for approval."
+            if (result == ForumDescriptionUpdateResult.Updated && (previous.Status == ForumStatus.Approved || previous.Status == ForumStatus.Rejected))
+            {
+                TempData["NotificationType"] = "ForumResubmitted";
+                TempData["NotificationMessage"] = $"Your forum '{previous.Name}' was resubmitted for approval.";
+                TempData["NotificationUrl"] = "/Forums/Mine";
+            }
+            else
+            {
+                TempData["StatusMessage"] = result == ForumDescriptionUpdateResult.Unchanged
+                    ? "No changes were made to your forum."
                     : "Forum description updated while it remains under review.";
+            }
             return RedirectToAction(nameof(Mine));
         }
         catch (ForumNotFoundOrForbiddenException)

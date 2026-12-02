@@ -8,10 +8,14 @@ using Agora.Web.Models.Moderation;
 using Agora.Web.Repositories;
 using Agora.Web.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using System.Security.Claims;
 
 namespace Agora.Web.Tests;
 
@@ -322,6 +326,36 @@ public class AgoraForumsTests
         Assert.Equal(timestamps.CreatedAtUtc, afterRejectEdit.CreatedAtUtc);
     }
 
+    [Fact]
+    public async Task Resubmission_redirect_replays_the_owner_notification_after_the_edit_page_unloads()
+    {
+        await using var fixture = await ForumFixture.CreateAsync();
+        var owner = await fixture.CreateUserAsync("owner");
+        var forum = await fixture.Service.CreateAsync("Redirect notification", "Original", owner.Id);
+        forum.Status = ForumStatus.Approved;
+        await fixture.Context.SaveChangesAsync();
+        var controller = fixture.CreateForumsController(owner.Id);
+
+        var result = await controller.Edit(new EditForumViewModel { Id = forum.Id, Description = "Resubmitted description" });
+
+        Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal("ForumResubmitted", controller.TempData["NotificationType"]);
+        Assert.Equal($"Your forum '{forum.Name}' was resubmitted for approval.", controller.TempData["NotificationMessage"]);
+        Assert.Equal("/Forums/Mine", controller.TempData["NotificationUrl"]);
+    }
+
+    [Fact]
+    public void Notifications_client_replays_the_redirect_notification_with_the_existing_toast_renderer()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "agora-argus.slnx"))) root = root.Parent;
+        Assert.NotNull(root);
+        var script = File.ReadAllText(Path.Combine(root!.FullName, "src", "Agora.Web", "wwwroot", "js", "notifications.js"));
+
+        Assert.Contains("container?.dataset.notificationType", script);
+        Assert.Contains("show({ type: container.dataset.notificationType", script);
+    }
+
     private sealed class ForumFixture : IAsyncDisposable
     {
         private readonly SqliteConnection _connection;
@@ -335,10 +369,12 @@ public class AgoraForumsTests
             _scope = provider.CreateScope();
             Context = _scope.ServiceProvider.GetRequiredService<AgoraDbContext>();
             Service = _scope.ServiceProvider.GetRequiredService<IForumService>();
+            UserManager = _scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         }
 
         public AgoraDbContext Context { get; }
         public IForumService Service { get; }
+        public UserManager<ApplicationUser> UserManager { get; }
 
         public static async Task<ForumFixture> CreateAsync()
         {
@@ -346,12 +382,24 @@ public class AgoraForumsTests
             await connection.OpenAsync();
             var services = new ServiceCollection();
             services.AddDbContext<AgoraDbContext>(options => options.UseSqlite(connection));
+            services.AddIdentityCore<ApplicationUser>().AddEntityFrameworkStores<AgoraDbContext>();
             services.AddScoped<IForumRepository, ForumRepository>();
             services.AddScoped<IForumService, ForumService>();
             var provider = services.BuildServiceProvider();
             var fixture = new ForumFixture(connection, provider);
             await fixture.Context.Database.EnsureCreatedAsync();
             return fixture;
+        }
+
+        public ForumsController CreateForumsController(string userId)
+        {
+            var controller = new ForumsController(Service, null!, null!, UserManager)
+            {
+                ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            };
+            controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId)], "test"));
+            controller.TempData = new TempDataDictionary(controller.HttpContext, new InMemoryTempDataProvider());
+            return controller;
         }
 
         public async Task<ApplicationUser> CreateUserAsync(string name, bool isPro = false)
@@ -368,6 +416,12 @@ public class AgoraForumsTests
             _scope.Dispose();
             await _provider.DisposeAsync();
             await _connection.DisposeAsync();
+        }
+
+        private sealed class InMemoryTempDataProvider : ITempDataProvider
+        {
+            public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
+            public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
         }
     }
 }

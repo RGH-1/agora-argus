@@ -44,6 +44,56 @@ public sealed class AgoraRealtimeNotificationTests
         Assert.DoesNotContain(fixture.Notifications.Messages, item => item == $"warning:{reporter.Id}" || item == $"ban:{moderator.Id}");
     }
 
+    [Fact]
+    public async Task Resubmitting_an_approved_forum_notifies_moderators_and_refreshes_the_forum_queue()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var owner = await fixture.UserAsync("owner");
+        var forums = new ForumService(new ForumRepository(fixture.Context), null, null, fixture.Notifications);
+        var forum = await forums.CreateAsync("Approved forum", "Original description", owner.Id);
+        forum.Status = ForumStatus.Approved;
+        await fixture.Context.SaveChangesAsync();
+        fixture.Notifications.Messages.Clear();
+
+        var result = await forums.UpdateDescriptionAsync(forum.Id, "Revised description", owner.Id);
+        fixture.Context.ChangeTracker.Clear();
+
+        Assert.Equal(ForumDescriptionUpdateResult.Updated, result);
+        Assert.Equal(ForumStatus.Pending, (await fixture.Context.Forums.FindAsync(forum.Id))!.Status);
+        Assert.Equal(["resubmitted-moderators:Approved forum", "queue:forums"], fixture.Notifications.Messages);
+        Assert.DoesNotContain(fixture.Notifications.Messages, item => item.Contains(owner.Id));
+    }
+
+    [Fact]
+    public async Task Pending_unchanged_or_unauthorized_edits_do_not_publish_resubmission_events()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var owner = await fixture.UserAsync("owner");
+        var other = await fixture.UserAsync("other");
+        var forums = new ForumService(new ForumRepository(fixture.Context), null, null, fixture.Notifications);
+        var forum = await forums.CreateAsync("Pending forum", "Original description", owner.Id);
+        fixture.Notifications.Messages.Clear();
+
+        await forums.UpdateDescriptionAsync(forum.Id, "Pending revision", owner.Id);
+        await forums.UpdateDescriptionAsync(forum.Id, "Pending revision", owner.Id);
+        await Assert.ThrowsAsync<ForumNotFoundOrForbiddenException>(() => forums.UpdateDescriptionAsync(forum.Id, "Unauthorized", other.Id));
+
+        Assert.Empty(fixture.Notifications.Messages);
+    }
+
+    [Fact]
+    public void Resubmission_notification_uses_the_existing_moderator_group_contract()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "agora-argus.slnx"))) root = root.Parent;
+        Assert.NotNull(root);
+        var service = File.ReadAllText(Path.Combine(root!.FullName, "src", "Agora.Web", "Services", "RealtimeNotificationService.cs"));
+
+        Assert.Contains("ForumResubmittedAsync(int forumId, string forumName) => SendModeratorsAsync", service);
+        Assert.Contains("The forum \\\"{forumName}\\\" has been resubmitted and requires moderation review.", service);
+        Assert.DoesNotContain("ForumResubmittedAsync(string ownerId", service);
+    }
+
     private sealed class Fixture : IAsyncDisposable
     {
         private readonly SqliteConnection connection;
@@ -60,6 +110,7 @@ public sealed class AgoraRealtimeNotificationTests
     {
         public List<string> Messages { get; } = [];
         public Task PendingForumCreatedAsync(int id, string name) { Messages.Add($"pending-forum:{id}"); return Task.CompletedTask; }
+        public Task ForumResubmittedAsync(int forumId, string name) { Messages.Add($"resubmitted-moderators:{name}"); return Task.CompletedTask; }
         public Task ForumApprovedAsync(string id, int forumId, string name) { Messages.Add($"approved:{id}"); return Task.CompletedTask; }
         public Task ForumRejectedAsync(string id, int forumId, string name) { Messages.Add($"rejected:{id}"); return Task.CompletedTask; }
         public Task PendingReportCreatedAsync(int id) { Messages.Add($"pending-report:{id}"); return Task.CompletedTask; }
