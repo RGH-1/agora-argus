@@ -38,7 +38,8 @@
       field.addEventListener("input", () => updateField(field));
     });
     form.addEventListener("submit", (event) => {
-      if (!fields.map(updateField).every(Boolean)) event.preventDefault();
+      const isValid = fields.map((field) => updateField(field)).every(Boolean);
+      if (!isValid) event.preventDefault();
     });
   });
 })();
