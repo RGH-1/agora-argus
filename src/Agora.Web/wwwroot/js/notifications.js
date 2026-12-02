@@ -21,6 +21,8 @@
         body.append(statusIcon, text, close); toast.append(body); container.append(toast); new bootstrap.Toast(toast, { delay: 7000 }).show();
         toast.addEventListener('hidden.bs.toast', () => toast.remove());
     };
+    if (container?.dataset.notificationType && container.dataset.notificationMessage)
+        show({ type: container.dataset.notificationType, message: container.dataset.notificationMessage, url: container.dataset.notificationUrl || null });
     let refreshSequence = 0;
     let myForumsSequence = 0;
     const refreshQueue = queue => {

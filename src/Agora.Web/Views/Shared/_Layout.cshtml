@@ -28,6 +28,9 @@
     var maintenance = await Maintenance.GetAsync(Context.RequestAborted);
     var accountName = User.Identity?.Name ?? "Member";
     var avatarHue = StableHueIndex(accountName);
+    var notificationType = TempData["NotificationType"] as string;
+    var notificationMessage = TempData["NotificationMessage"] as string;
+    var notificationUrl = TempData["NotificationUrl"] as string;
 }
 <html lang="en">
 <head>
@@ -133,7 +136,8 @@
             <span class="ms-auto">&copy; 2026</span>
         </div>
     </footer>
-    <div id="notification-toasts" class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite" aria-atomic="true"></div>
+    <div id="notification-toasts" class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite" aria-atomic="true"
+         data-notification-type="@notificationType" data-notification-message="@notificationMessage" data-notification-url="@notificationUrl"></div>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/lib/microsoft-signalr/dist/browser/signalr.min.js" asp-append-version="true"></script>

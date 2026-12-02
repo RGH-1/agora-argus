@@ -58,8 +58,15 @@ public class ForumService(IForumRepository forumRepository, IBanStatusService? b
     {
         if (string.IsNullOrWhiteSpace(description)) throw new ForumBusinessRuleException("A forum description is required.");
         if (description.Trim().Length > 500) throw new ForumBusinessRuleException("Forum descriptions cannot exceed 500 characters.");
+        var forum = await forumRepository.GetOwnedByIdAsync(id, ownerId, cancellationToken)
+            ?? throw new ForumNotFoundOrForbiddenException();
         var result = await forumRepository.UpdateDescriptionIfChangedAsync(id, ownerId, description.Trim(), cancellationToken);
         if (result == ForumDescriptionUpdateResult.NotFoundOrForbidden) throw new ForumNotFoundOrForbiddenException();
+        if (result == ForumDescriptionUpdateResult.Updated && (forum.Status == ForumStatus.Approved || forum.Status == ForumStatus.Rejected))
+        {
+            await NotifyAsync(() => realtimeNotifications?.ForumResubmittedAsync(forum.Id, forum.Name));
+            await NotifyAsync(() => realtimeNotifications?.ModerationQueueChangedAsync("forums"));
+        }
         return result;
     }
 
