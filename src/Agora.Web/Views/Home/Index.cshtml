@@ -1,8 +1,11 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
-}
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@{ ViewData["Title"] = "Agora"; }
+<section class="agora-hero text-center mx-auto">
+    <h1>Find your people.<br />Start the conversation.</h1>
+    <p class="lead text-muted">Agora is a welcoming place to discover communities, share what matters, and keep the conversation moving.</p>
+    <div class="d-flex justify-content-center flex-wrap gap-2 mt-4"><a class="btn agora-btn-primary" asp-controller="Forums" asp-action="Index"><i class="bi bi-compass me-1" aria-hidden="true"></i>Browse forums</a><a class="btn agora-btn-secondary" asp-controller="Account" asp-action="Register">Register</a></div>
+</section>
+<section class="row g-3 agora-explainers">
+    <div class="col-md-4"><a class="agora-explainer" asp-controller="Forums" asp-action="Index"><i class="bi bi-chat-square-text" aria-hidden="true"></i><h2>Forums</h2><p>Find a topic, join in, and make it yours.</p></a></div>
+    <div class="col-md-4"><a class="agora-explainer" asp-controller="Rules" asp-action="Index"><i class="bi bi-shield-check" aria-hidden="true"></i><h2>Rules</h2><p>Clear community standards for better discussions.</p></a></div>
+    <div class="col-md-4"><a class="agora-explainer" asp-controller="Subscription" asp-action="Upgrade"><i class="bi bi-patch-check" aria-hidden="true"></i><h2>Agora Pro</h2><p>Support the community and unlock more room to create.</p></a></div>
+</section>

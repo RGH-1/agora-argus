@@ -3,6 +3,7 @@
 @using Agora.Web.Models.Moderation
 @{ ViewData["Title"] = "Report queue"; }
 <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="mb-0">Open reports</h1><a class="btn btn-outline-secondary" asp-action="History">Moderation history</a></div>
+<partial name="_ModerationTabs" />
 @if (TempData["StatusMessage"] is string statusMessage) { <div class="alert alert-success" role="alert">@statusMessage</div> }
 @if (TempData["ErrorMessage"] is string errorMessage) { <div class="alert alert-warning" role="alert">@errorMessage</div> }
 <div data-moderation-queue="reports">@if (Model.Count == 0) { <div class="alert alert-info">There are no open reports.</div> }

@@ -1,105 +1,136 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 @using Agora.Web.Services
 @inject IMaintenanceStateService Maintenance
-@{ var maintenance = await Maintenance.GetAsync(Context.RequestAborted); }
+@functions {
+    private static int StableHueIndex(string? value)
+    {
+        uint hash = 2166136261;
+        foreach (var character in value ?? string.Empty)
+        {
+            hash = (hash ^ character) * 16777619;
+        }
+
+        return (int)(hash % 8) + 1;
+    }
+
+    private static string Initials(string? value)
+    {
+        var parts = (value ?? "Member").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch
+        {
+            0 => "M",
+            1 => parts[0][..1].ToUpperInvariant(),
+            _ => string.Concat(parts[0][..1], parts[^1][..1]).ToUpperInvariant()
+        };
+    }
+}
+@{
+    var maintenance = await Maintenance.GetAsync(Context.RequestAborted);
+    var accountName = User.Identity?.Name ?? "Member";
+    var avatarHue = StableHueIndex(accountName);
+}
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Agora.Web</title>
+    <title>@ViewData["Title"] - Agora</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Agora.Web.styles.css" asp-append-version="true" />
 </head>
 <body data-authenticated="@(User.Identity?.IsAuthenticated == true ? "true" : "")">
-    <header>
-        <nav class="navbar navbar-expand-lg navbar-toggleable-lg navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Agora.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-area=""
-                               asp-controller="Forums"
-                               asp-action="Index">Forums</a>
-                        </li>
-                        <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Rules" asp-action="Index">Rules</a></li>
-                        @if (User.IsInRole("Moderator") || User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Moderation" asp-controller="Forums" asp-action="Index">Moderation</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="Moderation" asp-controller="Reports" asp-action="Index">Report queue</a>
-                            </li>
-                            <li class="nav-item"><a class="nav-link text-dark" asp-area="Moderation" asp-controller="Rules" asp-action="Index">Manage rules</a></li>
-                            <li class="nav-item"><a class="nav-link text-dark" asp-area="Moderation" asp-controller="Users" asp-action="Index">Manage users</a></li>
-                            <li class="nav-item"><a class="nav-link text-dark" asp-area="Moderation" asp-controller="Argus" asp-action="Index">Argus panel</a></li>
-                        }
-                    </ul>
-                    <ul class="navbar-nav">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-area=""
-                                   asp-controller="Forums"
-                                   asp-action="Mine">My Forums</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-area=""
-                                   asp-controller="Account"
-                                   asp-action="Profile">Profile</a>
-                            </li>
-                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Subscription" asp-action="Upgrade">Agora Pro</a></li>
-                            <li class="nav-item">
-                                <form asp-area=""
-                                      asp-controller="Account"
-                                      asp-action="Logout"
-                                      method="post"
-                                      class="d-inline">
-                                    <button type="submit"
-                                            class="btn btn-link nav-link text-dark border-0">
-                                        Log out
-                                    </button>
-                                </form>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Register">Register</a></li>
-                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Log in</a></li>
-                        }
-                    </ul>
+    <header class="agora-header">
+        <nav class="agora-topbar" aria-label="Primary navigation">
+            <div class="container agora-topbar__inner">
+                <a class="agora-wordmark" asp-area="" asp-controller="Home" asp-action="Index"><span class="agora-wordmark__mark"><i class="bi bi-chat-heart-fill" aria-hidden="true"></i></span>Agora</a>
+                <div class="agora-primary-nav d-none d-lg-flex">
+                    <a class="agora-nav-link" asp-area="" asp-controller="Forums" asp-action="Index">Forums</a>
+                    <a class="agora-nav-link" asp-area="" asp-controller="Rules" asp-action="Index">Rules</a>
+                    @if (User.IsInRole("Moderator") || User.IsInRole("Admin"))
+                    {
+                        <div class="dropdown">
+                            <button class="agora-nav-link agora-nav-link--button dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Moderation</button>
+                            <ul class="dropdown-menu agora-dropdown">
+                                <li><a class="dropdown-item" asp-area="Moderation" asp-controller="Forums" asp-action="Index">Forums to review</a></li>
+                                <li><a class="dropdown-item" asp-area="Moderation" asp-controller="Reports" asp-action="Index">Report queue</a></li>
+                                <li><a class="dropdown-item" asp-area="Moderation" asp-controller="Rules" asp-action="Index">Manage rules</a></li>
+                                <li><a class="dropdown-item" asp-area="Moderation" asp-controller="Users" asp-action="Index">Manage users</a></li>
+                                <li><a class="dropdown-item" asp-area="Moderation" asp-controller="Argus" asp-action="Index">Argus panel</a></li>
+                            </ul>
+                        </div>
+                    }
                 </div>
+                <div class="agora-account-nav d-none d-lg-flex">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a class="agora-nav-link" asp-area="" asp-controller="Forums" asp-action="Mine">My forums</a>
+                        <a class="agora-pro-pill" asp-area="" asp-controller="Subscription" asp-action="Upgrade"><i class="bi bi-patch-check-fill" aria-hidden="true"></i>Agora Pro</a>
+                        <div class="dropdown">
+                            <button class="agora-avatar-button dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu"><span class="agora-avatar agora-avatar--sm agora-avatar--@avatarHue">@Initials(accountName)</span></button>
+                            <ul class="dropdown-menu dropdown-menu-end agora-dropdown">
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Profile">Profile</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><form asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="dropdown-item">Log out</button></form></li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <a class="btn agora-btn-secondary" asp-area="" asp-controller="Account" asp-action="Login">Log in</a>
+                        <a class="btn agora-btn-primary" asp-area="" asp-controller="Account" asp-action="Register">Register</a>
+                    }
+                </div>
+                <button class="agora-menu-button d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#agora-mobile-nav" aria-controls="agora-mobile-nav" aria-label="Open navigation"><i class="bi bi-list" aria-hidden="true"></i></button>
             </div>
         </nav>
     </header>
-    <div id="maintenance-banner" class="alert alert-warning rounded-0 border-0 mb-0" role="status" hidden="@(!maintenance.Enabled)">
-        <div class="container d-flex gap-2 align-items-center"><span aria-hidden="true">⚠</span><span data-maintenance-message>@maintenance.DisplayMessage</span></div>
+    <div class="offcanvas offcanvas-end agora-offcanvas" tabindex="-1" id="agora-mobile-nav" aria-labelledby="agora-mobile-nav-label">
+        <div class="offcanvas-header"><span class="agora-wordmark" id="agora-mobile-nav-label"><span class="agora-wordmark__mark"><i class="bi bi-chat-heart-fill" aria-hidden="true"></i></span>Agora</span><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
+        <div class="offcanvas-body">
+            <nav class="agora-mobile-nav" aria-label="Mobile navigation">
+                <a class="agora-nav-link" asp-area="" asp-controller="Forums" asp-action="Index">Forums</a>
+                <a class="agora-nav-link" asp-area="" asp-controller="Rules" asp-action="Index">Rules</a>
+                @if (User.IsInRole("Moderator") || User.IsInRole("Admin"))
+                {
+                    <span class="agora-mobile-nav__label">Moderation</span>
+                    <a class="agora-nav-link" asp-area="Moderation" asp-controller="Forums" asp-action="Index">Forums to review</a>
+                    <a class="agora-nav-link" asp-area="Moderation" asp-controller="Reports" asp-action="Index">Report queue</a>
+                    <a class="agora-nav-link" asp-area="Moderation" asp-controller="Rules" asp-action="Index">Manage rules</a>
+                    <a class="agora-nav-link" asp-area="Moderation" asp-controller="Users" asp-action="Index">Manage users</a>
+                    <a class="agora-nav-link" asp-area="Moderation" asp-controller="Argus" asp-action="Index">Argus panel</a>
+                }
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <hr />
+                    <a class="agora-nav-link" asp-area="" asp-controller="Forums" asp-action="Mine">My forums</a>
+                    <a class="agora-nav-link" asp-area="" asp-controller="Subscription" asp-action="Upgrade"><i class="bi bi-patch-check-fill" aria-hidden="true"></i>Agora Pro</a>
+                    <a class="agora-nav-link" asp-area="" asp-controller="Account" asp-action="Profile">Profile</a>
+                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="agora-nav-link agora-nav-link--button">Log out</button></form>
+                }
+                else
+                {
+                    <hr />
+                    <a class="btn agora-btn-secondary" asp-area="" asp-controller="Account" asp-action="Login">Log in</a>
+                    <a class="btn agora-btn-primary" asp-area="" asp-controller="Account" asp-action="Register">Register</a>
+                }
+            </nav>
+        </div>
     </div>
-    <div class="container">
-        <main role="main" class="pb-3">
+    <div id="maintenance-banner" class="agora-maintenance-banner" role="status" hidden="@(!maintenance.Enabled)">
+        <div class="container d-flex gap-2 align-items-center"><i class="bi bi-cone-striped" aria-hidden="true"></i><span data-maintenance-message>@maintenance.DisplayMessage</span></div>
+    </div>
+    <div class="container agora-main">
+        <main role="main">
             @RenderBody()
         </main>
     </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Agora.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="agora-footer">
+        <div class="container agora-footer__inner">
+            <a class="agora-wordmark agora-wordmark--footer" asp-area="" asp-controller="Home" asp-action="Index">Agora</a>
+            <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <span class="ms-auto">&copy; 2026</span>
         </div>
     </footer>
     <div id="notification-toasts" class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite" aria-atomic="true"></div>

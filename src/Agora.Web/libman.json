@@ -6,6 +6,21 @@
       "library": "@microsoft/signalr@8.0.7",
       "destination": "wwwroot/lib/microsoft-signalr/",
       "files": [ "dist/browser/signalr.min.js" ]
+    },
+    {
+      "library": "bootstrap-icons@1.11.3",
+      "destination": "wwwroot/lib/bootstrap-icons/",
+      "files": [ "font/bootstrap-icons.min.css", "font/fonts/*" ]
+    },
+    {
+      "library": "@fontsource/bricolage-grotesque@5.1.1",
+      "destination": "wwwroot/fonts/bricolage-grotesque/",
+      "files": [ "files/bricolage-grotesque-latin-600-normal.woff2", "files/bricolage-grotesque-latin-700-normal.woff2" ]
+    },
+    {
+      "library": "@fontsource/figtree@5.1.1",
+      "destination": "wwwroot/fonts/figtree/",
+      "files": [ "files/figtree-latin-400-normal.woff2", "files/figtree-latin-500-normal.woff2", "files/figtree-latin-600-normal.woff2", "files/figtree-latin-700-normal.woff2" ]
     }
   ]
 }

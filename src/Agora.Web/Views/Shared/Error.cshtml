@@ -1,3 +1,9 @@
-﻿@model ErrorViewModel
+@model ErrorViewModel
 @{ ViewData["Title"] = "Something went wrong"; }
-<div class="card shadow-sm mx-auto my-5" style="max-width:42rem"><div class="card-body p-4"><h1 class="h2">Something went wrong</h1><p class="text-muted">We could not complete that request. Please try again later.</p><a class="btn btn-primary" asp-controller="Home" asp-action="Index">Go to Home</a> <a class="btn btn-outline-secondary" asp-controller="Forums" asp-action="Index">Browse forums</a>@if (Model.ShowRequestId) { <p class="small text-muted mt-3 mb-0">Request ID: @Model.RequestId</p> }</div></div>
+<section class="agora-surface mx-auto my-5 p-4 p-md-5 text-center" style="max-width:42rem">
+    <i class="bi bi-exclamation-circle display-5 text-muted" aria-hidden="true"></i>
+    <h1 class="mt-3">Something went wrong</h1>
+    <p class="text-muted mb-4">We could not complete that request. Please try again later.</p>
+    <div class="d-flex flex-wrap justify-content-center gap-2"><a class="btn agora-btn-primary" asp-controller="Home" asp-action="Index">Go to Home</a><a class="btn agora-btn-secondary" asp-controller="Forums" asp-action="Index">Browse forums</a></div>
+    @if (Model.ShowRequestId) { <p class="small text-muted mt-4 mb-0">Request ID: @Model.RequestId</p> }
+</section>

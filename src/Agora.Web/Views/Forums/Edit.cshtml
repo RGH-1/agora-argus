@@ -5,9 +5,14 @@
     ViewData["Title"] = "Edit forum";
 }
 
+<section class="agora-form-page">
 <div class="row justify-content-center">
     <div class="col-lg-7">
-        <h1>Edit forum</h1>
+        <div class="agora-form-heading">
+            <p class="agora-eyebrow">Community settings</p>
+            <h1>Edit forum</h1>
+            <p>Keep members informed about the conversation this forum is for.</p>
+        </div>
 
         @if (ViewData["ForumStatus"] is Agora.Web.Data.Entities.ForumStatus.Approved)
         {
@@ -29,7 +34,7 @@
             </div>
         }
 
-        <form asp-action="Edit" method="post" data-length-form>
+        <form class="agora-form-card" asp-action="Edit" method="post" data-length-form>
             <input asp-for="Id" type="hidden" />
 
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
@@ -62,6 +67,7 @@
         </form>
     </div>
 </div>
+</section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

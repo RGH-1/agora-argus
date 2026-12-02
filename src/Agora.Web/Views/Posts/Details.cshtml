@@ -6,18 +6,18 @@
     var isLiked = (bool?)ViewData["IsLiked"] ?? false;
     ViewData["Title"] = post.Title;
 }
-<p><a asp-controller="Forums" asp-action="Details" asp-route-id="@post.ForumId">&larr; Back to @post.Forum.Name</a></p>
+<p><a class="agora-back-link" asp-controller="Forums" asp-action="Details" asp-route-id="@post.ForumId"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to @post.Forum.Name</a></p>
 @if (TempData["StatusMessage"] is string statusMessage) { <div class="alert alert-success" role="alert">@statusMessage</div> }
 <article class="post-details">
     <h1 class="post-title">@post.Title</h1>
-    <p class="text-muted">By @post.Author.DisplayName <partial name="_ProBadge" model="post.Author.IsPro" /> on @post.CreatedAtUtc.ToLocalTime().ToString("g")</p>
+    <div class="d-flex align-items-center gap-2 mb-3"><span class="agora-avatar agora-avatar--sm agora-avatar--@((post.Author.DisplayName.Aggregate(0, (hash, character) => ((hash * 31) + character) & 0x7fffffff) % 8) + 1)">@post.Author.DisplayName[..1].ToUpperInvariant()</span><p class="mb-0 text-muted">By @post.Author.DisplayName <partial name="_ProBadge" model="post.Author.IsPro" /> on <time title="@post.CreatedAtUtc.ToString("u")">@post.CreatedAtUtc.ToLocalTime().ToString("g")</time></p></div>
     <div class="mb-4 post-body">@post.Content</div>
     <div class="mb-3">
         @if (User.Identity?.IsAuthenticated == true)
         {
             <form class="d-inline" asp-controller="Likes" asp-action="Toggle" method="post">
                 <input type="hidden" name="postId" value="@post.Id" />
-                <button class="btn btn-outline-primary" type="submit">@(isLiked ? "Unlike" : "Like")</button>
+                <button class="btn btn-outline-primary" type="submit"><i class="bi bi-heart@(isLiked ? "-fill" : "")" aria-hidden="true"></i> @(isLiked ? "Unlike" : "Like")</button>
             </form>
         }
         else
@@ -54,7 +54,7 @@
         {
             <article class="card mb-3 comment-card">
                 <div class="card-body">
-                    <p class="mb-2"><strong>@comment.Author.DisplayName</strong> <partial name="_ProBadge" model="comment.Author.IsPro" /> <span class="text-muted">on @comment.CreatedAtUtc.ToLocalTime().ToString("g")</span></p>
+                    <div class="d-flex align-items-center gap-2 mb-2"><span class="agora-avatar agora-avatar--sm agora-avatar--@((comment.Author.DisplayName.Aggregate(0, (hash, character) => ((hash * 31) + character) & 0x7fffffff) % 8) + 1)">@comment.Author.DisplayName[..1].ToUpperInvariant()</span><p class="mb-0"><strong>@comment.Author.DisplayName</strong> <partial name="_ProBadge" model="comment.Author.IsPro" /> <span class="text-muted">on @comment.CreatedAtUtc.ToLocalTime().ToString("g")</span></p></div>
                     <div class="comment-body">@comment.Content</div>
                     @if (User.Identity?.IsAuthenticated == true && (User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == comment.AuthorId || User.IsInRole("Moderator") || User.IsInRole("Admin")))
                     {

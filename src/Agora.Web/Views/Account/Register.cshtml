@@ -2,8 +2,9 @@
 @{
     ViewData["Title"] = "Register";
 }
-<div class="row justify-content-center"><div class="col-md-7 col-lg-6">
+<section class="agora-surface mx-auto p-4 p-md-5" style="max-width:34rem">
     <h1>Create an account</h1>
+    <p class="text-muted mb-4">Join a community built around better conversations.</p>
     <form asp-action="Register" method="post">
         <input asp-for="ReturnUrl" type="hidden" />
         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
@@ -11,8 +12,8 @@
         <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" autocomplete="email" /><span asp-validation-for="Email" class="text-danger"></span></div>
         <div class="mb-3"><label asp-for="DisplayName" class="form-label"></label><input asp-for="DisplayName" class="form-control" /><span asp-validation-for="DisplayName" class="text-danger"></span></div>
         <div class="mb-3"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" autocomplete="new-password" /><span asp-validation-for="Password" class="text-danger"></span></div>
-        <div class="mb-3"><label asp-for="ConfirmPassword" class="form-label"></label><input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="ConfirmPassword" class="text-danger"></span></div>
-        <button type="submit" class="btn btn-primary">Register</button>
+        <div class="mb-4"><label asp-for="ConfirmPassword" class="form-label"></label><input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="ConfirmPassword" class="text-danger"></span></div>
+        <button type="submit" class="btn agora-btn-primary">Register</button>
     </form>
-</div></div>
+</section>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }
